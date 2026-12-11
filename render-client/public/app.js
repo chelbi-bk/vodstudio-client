@@ -608,7 +608,7 @@ function startStream(protocol) {
 
   if (protocol === 'hls') {
     const src = activeVideo.hls_url;
-    if (window.Hls && Hls.isSupported()) {
+    if (window.Hls && Hls.isSupported() && src) {
       hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: false });
       hlsInstance.loadSource(src);
       hlsInstance.attachMedia(video);
@@ -620,12 +620,26 @@ function startStream(protocol) {
           qSelect.appendChild(opt);
         });
         $('streamStats').textContent = `HLS actif • ${data.levels.length} qualités`;
-        video.play().catch(() => {});
+        video.play().catch(() => {
+          video.muted = true;
+          video.play().catch(() => {});
+        });
       });
       hlsInstance.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
         const lvl = hlsInstance.levels[data.level];
         if (lvl) $('streamStats').textContent = `HLS • ${lvl.height}p`;
       });
+      hlsInstance.on(Hls.Events.ERROR, (_, data) => {
+        if (data && data.fatal && activeVideo && activeVideo.dash_url) {
+          $('streamStats').textContent = 'Bascule vers DASH...';
+          startStream('dash');
+        } else if (data && data.fatal) {
+          $('streamStats').textContent = 'Flux indisponible sur le CDN';
+        }
+      });
+    } else if (activeVideo.dash_url) {
+      startStream('dash');
+      return;
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = src;
       $('streamStats').textContent = 'HLS natif';
