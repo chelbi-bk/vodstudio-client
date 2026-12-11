@@ -31,8 +31,8 @@ const EXTRA_VIDEOS = [
   {
     id: 'tn-theme-patrimoine-sfax',
     title: 'Mémoires de la Médina de Sfax & Littoral Sud',
-    description: 'Exploration architecturale, artisanat et vie maritime entre la médina de Sfax, Kerkennah et le golfe de Gabès.',
-    category: 'Patrimoine & Régions',
+    description: 'Patrimoine vivant, savoir-faire artisanal et horizons maritimes entre Sfax, Kerkennah et le Sud tunisien.',
+    category: 'Patrimoine & Terroirs',
     duration: 1680,
     thumbnail_url: `${PUBLIC_CDN_URL}/414dda12-3a9b-4702-b31d-0ba9ac058f41/thumb.jpg`,
     hls_url: `${PUBLIC_CDN_URL}/414dda12-3a9b-4702-b31d-0ba9ac058f41/master.m3u8`,
@@ -40,9 +40,9 @@ const EXTRA_VIDEOS = [
   },
   {
     id: 'tn-theme-scene-musicale',
-    title: 'Scène Indépendante Tunisienne — Sessions & Voix',
-    description: 'Rencontre avec des artistes, compositeurs et collectifs qui façonnent la création musicale contemporaine en Tunisie.',
-    category: 'Musique & Scène',
+    title: 'Nouvelle Scène Tunisienne — Voix & Création',
+    description: 'Rencontres musicales et créations contemporaines portées par les talents et collectifs de Tunisie.',
+    category: 'Musique & Création',
     duration: 1420,
     thumbnail_url: `${PUBLIC_CDN_URL}/fc556994-54f7-4d89-92dd-3aca86bfbb82/thumb.jpg`,
     hls_url: `${PUBLIC_CDN_URL}/fc556994-54f7-4d89-92dd-3aca86bfbb82/master.m3u8`,
@@ -50,8 +50,8 @@ const EXTRA_VIDEOS = [
   },
   {
     id: 'tn-theme-ecosys-med',
-    title: 'Biodiversité Méditerranéenne & Pêche Durable',
-    description: 'Enquête de terrain sur les écosystèmes marins, les savoir-faire des marins et la préservation du littoral tunisien.',
+    title: 'Cap sur la Méditerranée — Mer & Avenir',
+    description: 'Découverte des milieux marins, des métiers de la mer et des initiatives durables sur les côtes tunisiennes.',
     category: 'Documentaires & Mer',
     duration: 1920,
     thumbnail_url: `${PUBLIC_CDN_URL}/414dda12-3a9b-4702-b31d-0ba9ac058f41/thumb.jpg`,
@@ -60,9 +60,9 @@ const EXTRA_VIDEOS = [
   },
   {
     id: 'tn-theme-jeunesse-contes',
-    title: 'Contes du Littoral — Spécial Jeunesse & Famille',
-    description: 'Histoires illustrées et récits d’aventure en mer conçus pour toute la famille sur TN•VOD.',
-    category: 'Jeunesse & Récits',
+    title: 'Récits du Littoral — Jeunesse & Découverte',
+    description: 'Programmes éducatifs et récits d’aventure pensés pour inspirer les jeunes générations en Tunisie.',
+    category: 'Jeunesse & Avenir',
     duration: 960,
     thumbnail_url: `${PUBLIC_CDN_URL}/414dda12-3a9b-4702-b31d-0ba9ac058f41/thumb.jpg`,
     hls_url: `${PUBLIC_CDN_URL}/414dda12-3a9b-4702-b31d-0ba9ac058f41/master.m3u8`,
@@ -146,7 +146,7 @@ function normalizeTheme(video) {
   const titleLower = String(video.title || '').toLowerCase();
   if (!raw || raw.toLowerCase() === 'clip' || raw.toLowerCase() === 'musique') {
     if (titleLower.includes('enti essout') || titleLower.includes('jradi') || titleLower.includes('musique')) {
-      return 'Musique & Scène';
+      return 'Musique & Création';
     }
   }
   if (raw.toLowerCase() === 'documentaire') {
@@ -204,6 +204,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (urlPath === '/api/videos' && req.method === 'GET') {
+    const sessionUser = getSessionUser(req);
     try {
       let baseList = [];
       const r = await fetch(`${PUBLIC_CDN_URL}/catalog.json?t=${Date.now()}`);
@@ -218,9 +219,17 @@ const server = http.createServer(async (req, res) => {
         ...EXTRA_VIDEOS.filter((v) => !seenIds.has(String(v.id))),
       ];
 
-      return sendJson(res, 200, { data: merged });
+      // En mode déconnecté, les URLs de lecture ne sont pas exposées afin de verrouiller le streaming aux membres connectés
+      const items = sessionUser
+        ? merged
+        : merged.map(({ hls_url, dash_url, ...publicMeta }) => ({ ...publicMeta, locked: true }));
+
+      return sendJson(res, 200, { authenticated: Boolean(sessionUser), data: items });
     } catch {
-      return sendJson(res, 200, { data: EXTRA_VIDEOS });
+      const fallback = sessionUser
+        ? EXTRA_VIDEOS
+        : EXTRA_VIDEOS.map(({ hls_url, dash_url, ...publicMeta }) => ({ ...publicMeta, locked: true }));
+      return sendJson(res, 200, { authenticated: Boolean(sessionUser), data: fallback });
     }
   }
 

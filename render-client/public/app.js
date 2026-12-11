@@ -12,19 +12,28 @@ let customBlobVttUrl = null;
 
 const $ = (id) => document.getElementById(id);
 
-function getAccountScope() {
-  return currentUser?.username ? `client_${currentUser.username}` : 'guest';
+function isConnected() {
+  return Boolean(currentUser && currentUser.username);
+}
+
+function promptLogin(reasonMsg) {
+  $('loginContextMsg').textContent =
+    reasonMsg || 'Connectez-vous pour accéder à la lecture HD, à Ma Liste et à la reprise automatique.';
+  $('loginError').hidden = true;
+  $('loginModal').hidden = false;
+  $('usernameInput').focus();
 }
 
 function getListStorageKey() {
-  return `tnvod_mylist_${getAccountScope()}`;
+  return `tnvod_mylist_user_${currentUser.username}`;
 }
 
 function getProgressStorageKey() {
-  return `tnvod_progress_${getAccountScope()}`;
+  return `tnvod_progress_user_${currentUser.username}`;
 }
 
 function readListIds() {
+  if (!isConnected()) return [];
   try {
     const raw = JSON.parse(localStorage.getItem(getListStorageKey()) || '[]');
     if (!Array.isArray(raw)) return [];
@@ -35,17 +44,22 @@ function readListIds() {
 }
 
 function writeListIds(ids) {
+  if (!isConnected()) return [];
   const clean = [...new Set(ids.map((id) => String(id).trim()).filter(Boolean))];
   localStorage.setItem(getListStorageKey(), JSON.stringify(clean));
   return clean;
 }
 
 function isInMyList(videoId) {
-  if (!videoId) return false;
+  if (!isConnected() || !videoId) return false;
   return readListIds().includes(String(videoId));
 }
 
 function toggleMyListItem(videoId) {
+  if (!isConnected()) {
+    promptLogin('Connectez-vous pour enregistrer des programmes dans Ma Liste.');
+    return;
+  }
   if (!videoId) return;
   const target = String(videoId);
   const current = readListIds();
@@ -58,6 +72,7 @@ function toggleMyListItem(videoId) {
 }
 
 function getWatchProgressMap() {
+  if (!isConnected()) return {};
   try {
     return JSON.parse(localStorage.getItem(getProgressStorageKey()) || '{}');
   } catch {
@@ -66,11 +81,12 @@ function getWatchProgressMap() {
 }
 
 function getVideoProgress(videoId) {
+  if (!isConnected()) return null;
   return getWatchProgressMap()[String(videoId)] || null;
 }
 
 function saveVideoProgress(videoId, currentTime, duration) {
-  if (!videoId || !Number.isFinite(currentTime) || currentTime < 5) return;
+  if (!isConnected() || !videoId || !Number.isFinite(currentTime) || currentTime < 5) return;
   const key = String(videoId);
   const map = getWatchProgressMap();
   if (duration > 0 && currentTime / duration >= 0.96) {
@@ -103,45 +119,73 @@ function formatDuration(sec) {
   return `${m} min`;
 }
 
-function syncAuthUI() {
+function syncModeUI() {
+  const connected = isConnected();
+  document.body.classList.toggle('mode-member', connected);
+  document.body.classList.toggle('mode-guest', !connected);
+
   const badge = $('sessionStatusBadge');
   const loginBtn = $('openLoginBtn');
   const logoutBtn = $('logoutBtn');
+  const banner = $('modeBanner');
+  const bannerText = $('modeBannerText');
+  const bannerBtn = $('bannerLoginBtn');
+  const listCounterBtn = $('headerListBtn');
 
-  if (currentUser && currentUser.username) {
-    badge.textContent = currentUser.name || currentUser.username;
-    badge.classList.add('connected');
+  if (connected) {
+    badge.textContent = `Connecté • ${currentUser.name || currentUser.username}`;
+    badge.className = 'session-pill connected';
     loginBtn.hidden = true;
     logoutBtn.hidden = false;
+
+    banner.className = 'mode-banner member-banner';
+    bannerText.innerHTML = `Espace abonné <strong>${currentUser.name || currentUser.username}</strong> actif : lecture HD débloquée, Ma Liste synchronisée et reprise automatique activée.`;
+    bannerBtn.hidden = true;
+    listCounterBtn.classList.remove('locked-feature');
   } else {
-    badge.textContent = 'Invité';
-    badge.classList.remove('connected');
+    badge.textContent = 'Mode Visiteur';
+    badge.className = 'session-pill guest';
     loginBtn.hidden = false;
     logoutBtn.hidden = true;
+
+    banner.className = 'mode-banner guest-banner';
+    bannerText.innerHTML = `Vous êtes en <strong>Mode Visiteur</strong> : explorez la grille thématique TN•VOD et connectez-vous pour lire les vidéos, utiliser Ma Liste et reprendre votre lecture.`;
+    bannerBtn.hidden = false;
+    listCounterBtn.classList.add('locked-feature');
+
+    if (activeTheme === '__mylist__') {
+      activeTheme = 'all';
+    }
   }
 }
 
 function syncButtonListState(btn, inList) {
   if (!btn) return;
+  if (!isConnected()) {
+    btn.textContent = '+ Ma Liste (Connexion)';
+    btn.classList.remove('active-fav');
+    return;
+  }
   btn.textContent = inList ? '✓ Dans Ma Liste' : '+ Ma Liste';
   btn.classList.toggle('active-fav', inList);
 }
 
 function syncAllListIndicators() {
+  const connected = isConnected();
   const ids = readListIds();
   const countEl = $('headerListCount');
-  if (countEl) countEl.textContent = String(ids.length);
+  if (countEl) countEl.textContent = connected ? String(ids.length) : '—';
 
   const headerBtn = $('headerListBtn');
-  if (headerBtn) headerBtn.classList.toggle('active', activeTheme === '__mylist__');
+  if (headerBtn) headerBtn.classList.toggle('active', connected && activeTheme === '__mylist__');
 
   syncButtonListState($('heroFavBtn'), isInMyList(featuredVideo?.id));
   syncButtonListState($('playerFavBtn'), isInMyList(activeVideo?.id));
 
   document.querySelectorAll('[data-list-toggle-id]').forEach((btn) => {
     const vid = String(btn.dataset.listToggleId);
-    const saved = ids.includes(vid);
-    btn.textContent = saved ? '✓ Dans Ma Liste' : '+ Ma Liste';
+    const saved = connected && ids.includes(vid);
+    btn.textContent = !connected ? 'Connexion' : saved ? '✓ Dans Ma Liste' : '+ Ma Liste';
     btn.classList.toggle('saved', saved);
   });
 }
@@ -154,7 +198,7 @@ async function refreshSession() {
   } catch {
     currentUser = null;
   }
-  syncAuthUI();
+  syncModeUI();
 }
 
 async function loadCatalog() {
@@ -179,6 +223,10 @@ function buildThemeNav() {
     btn.className = `nav-btn ${activeTheme === value ? 'active' : ''}`;
     btn.textContent = label;
     btn.onclick = () => {
+      if (value === '__mylist__' && !isConnected()) {
+        promptLogin('Connectez-vous pour consulter votre liste personnelle.');
+        return;
+      }
       activeTheme = value;
       buildThemeNav();
       renderCatalog();
@@ -188,7 +236,9 @@ function buildThemeNav() {
   };
 
   addBtn('Tous les thèmes', 'all');
-  addBtn('Ma Liste', '__mylist__');
+  if (isConnected()) {
+    addBtn('Ma Liste', '__mylist__');
+  }
   themes.forEach((t) => addBtn(t, t));
 }
 
@@ -197,12 +247,12 @@ function setHero(video) {
   if (!video) {
     $('heroTitle').textContent = 'Grille TN•VOD prête';
     $('heroDesc').textContent = 'Aucun programme disponible dans ce filtre.';
-    $('heroPlayBtn').disabled = true;
+    $('heroPlayBtn').textContent = 'Regarder';
     $('heroResumeBadge').hidden = true;
     syncAllListIndicators();
     return;
   }
-  $('heroPlayBtn').disabled = false;
+  $('heroPlayBtn').textContent = isConnected() ? 'Regarder' : 'Se connecter pour regarder';
   $('heroTitle').textContent = video.title || 'Programme';
   $('heroDesc').textContent = video.description || 'Programme disponible en streaming adaptatif HD.';
   $('heroCategory').textContent = video.category || 'Sélection Tunisie';
@@ -213,7 +263,7 @@ function setHero(video) {
 
   const prog = getVideoProgress(video.id);
   const badge = $('heroResumeBadge');
-  if (prog && prog.time > 5) {
+  if (isConnected() && prog && prog.time > 5) {
     badge.textContent = `Reprendre à ${formatClock(prog.time)}`;
     badge.hidden = false;
   } else {
@@ -225,11 +275,12 @@ function setHero(video) {
 function createVideoCard(v) {
   const card = document.createElement('article');
   card.className = 'video-card';
+  const connected = isConnected();
   const prog = getVideoProgress(v.id);
   const pct =
-    prog && prog.duration > 0
+    connected && prog && prog.duration > 0
       ? Math.min(100, Math.round((prog.time / prog.duration) * 100))
-      : prog && prog.time > 5
+      : connected && prog && prog.time > 5
       ? 35
       : 0;
   const saved = isInMyList(v.id);
@@ -237,7 +288,7 @@ function createVideoCard(v) {
   card.innerHTML = `
     <div class="thumb-box">
       <img src="${v.thumbnail_url || ''}" alt="${(v.title || '').replace(/"/g, '&quot;')}" loading="lazy" />
-      <span class="quality-pill">TN•HD</span>
+      <span class="quality-pill">${connected ? 'TN•HD' : 'APERÇU'}</span>
       <span class="duration-pill">${formatDuration(v.duration)}</span>
       ${pct > 0 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ''}
     </div>
@@ -246,8 +297,16 @@ function createVideoCard(v) {
       <h3 class="card-title">${v.title || 'Programme'}</h3>
       <p class="card-desc">${v.description || 'Diffusion adaptative haute définition.'}</p>
       <div class="card-actions-row">
-        <span class="resume-hint">${prog && prog.time > 5 ? `Reprise ${formatClock(prog.time)}` : v.category || 'HD'}</span>
-        <button type="button" class="fav-mini-btn ${saved ? 'saved' : ''}" data-list-toggle-id="${v.id}">${saved ? '✓ Dans Ma Liste' : '+ Ma Liste'}</button>
+        <span class="resume-hint">${
+          connected && prog && prog.time > 5
+            ? `Reprise ${formatClock(prog.time)}`
+            : connected
+            ? 'Lecture HD'
+            : 'Compte requis'
+        }</span>
+        <button type="button" class="fav-mini-btn ${saved ? 'saved' : ''}" data-list-toggle-id="${v.id}">${
+          !connected ? 'Connexion' : saved ? '✓ Dans Ma Liste' : '+ Ma Liste'
+        }</button>
       </div>
     </div>
   `;
@@ -279,6 +338,7 @@ function renderShelf(title, items, container) {
 
 function renderCatalog() {
   const q = searchQuery.trim().toLowerCase();
+  const connected = isConnected();
   const listIds = readListIds();
   const progressMap = getWatchProgressMap();
 
@@ -289,21 +349,23 @@ function renderCatalog() {
     (v.category || '').toLowerCase().includes(q);
 
   const byId = new Map(allVideos.map((v) => [String(v.id), v]));
-  const myListVideos = listIds
-    .map((id) => byId.get(String(id)))
-    .filter((v) => Boolean(v) && matchesSearch(v));
+  const myListVideos = connected
+    ? listIds.map((id) => byId.get(String(id))).filter((v) => Boolean(v) && matchesSearch(v))
+    : [];
 
-  const continueWatching = allVideos
-    .filter((v) => (progressMap[String(v.id)]?.time || 0) > 5 && matchesSearch(v))
-    .sort((a, b) => (progressMap[String(b.id)]?.updatedAt || 0) - (progressMap[String(a.id)]?.updatedAt || 0));
+  const continueWatching = connected
+    ? allVideos
+        .filter((v) => (progressMap[String(v.id)]?.time || 0) > 5 && matchesSearch(v))
+        .sort((a, b) => (progressMap[String(b.id)]?.updatedAt || 0) - (progressMap[String(a.id)]?.updatedAt || 0))
+    : [];
 
   const container = $('catalogContainer');
   container.innerHTML = '';
 
-  if (activeTheme === '__mylist__') {
+  if (activeTheme === '__mylist__' && connected) {
     setHero(myListVideos[0] || allVideos[0] || null);
     if (!myListVideos.length) {
-      container.innerHTML = `<div class="empty-state">Votre liste est vide. Cliquez sur <strong>+ Ma Liste</strong> sur n'importe quel programme pour l'ajouter ici.</div>`;
+      container.innerHTML = `<div class="empty-state">Votre liste est vide. Cliquez sur <strong>+ Ma Liste</strong> sur un programme pour l'ajouter ici.</div>`;
       return;
     }
     renderShelf('Ma Liste', myListVideos, container);
@@ -329,7 +391,7 @@ function renderCatalog() {
     return;
   }
 
-  if (!q) {
+  if (!q && connected) {
     renderShelf('Reprendre la lecture', continueWatching, container);
     renderShelf('Ma Liste', myListVideos, container);
   }
@@ -413,6 +475,15 @@ function destroyStreamers() {
 }
 
 function openPlayer(video) {
+  if (!isConnected()) {
+    promptLogin('Connectez-vous avec votre compte pour lancer la lecture vidéo.');
+    return;
+  }
+  if (!video.hls_url && !video.dash_url) {
+    promptLogin('Session expirée : reconnectez-vous pour charger le flux vidéo.');
+    return;
+  }
+
   activeVideo = video;
   $('playerTitle').textContent = video.title || 'Lecture';
   $('playerBadge').textContent = video.category || 'Sélection Tunisie';
@@ -442,7 +513,7 @@ function openPlayer(video) {
 }
 
 function closePlayer() {
-  if (activeVideo) {
+  if (activeVideo && isConnected()) {
     const videoEl = $('videoEl');
     saveVideoProgress(activeVideo.id, videoEl.currentTime, videoEl.duration);
   }
@@ -454,7 +525,7 @@ function closePlayer() {
 }
 
 function startStream(protocol) {
-  if (!activeVideo) return;
+  if (!activeVideo || !isConnected()) return;
   activeProtocol = protocol;
   $('btnHls').classList.toggle('active', protocol === 'hls');
   $('btnDash').classList.toggle('active', protocol === 'dash');
@@ -509,12 +580,8 @@ function startStream(protocol) {
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
-  $('openLoginBtn').addEventListener('click', () => {
-    $('loginError').hidden = true;
-    $('loginModal').hidden = false;
-    $('usernameInput').focus();
-  });
-
+  $('openLoginBtn').addEventListener('click', () => promptLogin());
+  $('bannerLoginBtn').addEventListener('click', () => promptLogin());
   $('closeLoginBtn').addEventListener('click', () => { $('loginModal').hidden = true; });
   $('closeLoginBackdrop').addEventListener('click', () => { $('loginModal').hidden = true; });
 
@@ -548,9 +615,8 @@ window.addEventListener('DOMContentLoaded', async () => {
         currentUser = data.user;
         $('loginForm').reset();
         $('loginModal').hidden = true;
-        syncAuthUI();
-        renderCatalog();
-        syncAllListIndicators();
+        syncModeUI();
+        await loadCatalog();
       }
     } catch {
       errBox.textContent = 'Erreur réseau.';
@@ -568,13 +634,15 @@ window.addEventListener('DOMContentLoaded', async () => {
     currentUser = null;
     activeTheme = 'all';
     closePlayer();
-    syncAuthUI();
-    buildThemeNav();
-    renderCatalog();
-    syncAllListIndicators();
+    syncModeUI();
+    await loadCatalog();
   });
 
   $('headerListBtn').addEventListener('click', () => {
+    if (!isConnected()) {
+      promptLogin('Connectez-vous pour accéder à Ma Liste.');
+      return;
+    }
     activeTheme = activeTheme === '__mylist__' ? 'all' : '__mylist__';
     buildThemeNav();
     renderCatalog();

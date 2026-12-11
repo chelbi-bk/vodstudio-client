@@ -12,7 +12,7 @@
   <script src="https://cdn.dashjs.org/v4.7.4/dash.all.min.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
-<body>
+<body class="mode-guest">
   <div id="appView" class="app-shell">
     <header id="mainHeader" class="topbar">
       <div class="topbar-left">
@@ -27,13 +27,13 @@
 
       <div class="topbar-right">
         <div class="search-box">
-          <input id="searchInput" type="search" placeholder="Rechercher un titre ou thème..." />
+          <input id="searchInput" type="search" placeholder="Rechercher un programme..." />
         </div>
         <button id="headerListBtn" type="button" class="list-counter-btn">
           Ma Liste (<span id="headerListCount">0</span>)
         </button>
         <div class="account-box">
-          <span id="sessionStatusBadge" class="session-pill">Invité</span>
+          <span id="sessionStatusBadge" class="session-pill guest">Mode Visiteur</span>
           <button id="openLoginBtn" type="button" class="auth-btn auth-btn-login">Se connecter</button>
           <button id="logoutBtn" type="button" class="auth-btn auth-btn-logout" hidden>Se déconnecter</button>
         </div>
@@ -41,6 +41,11 @@
     </header>
 
     <main>
+      <div id="modeBanner" class="mode-banner guest-banner">
+        <span id="modeBannerText">Vous êtes en <strong>Mode Visiteur</strong> : parcourez les thèmes et connectez-vous pour lancer la lecture HD, sauvegarder Ma Liste et reprendre vos vidéos.</span>
+        <button id="bannerLoginBtn" type="button" class="banner-cta">Ouvrir mon compte</button>
+      </div>
+
       <section id="heroSection" class="hero">
         <div id="heroBg" class="hero-bg"></div>
         <div class="hero-gradient"></div>
@@ -64,28 +69,28 @@
     </main>
   </div>
 
-  <!-- MODALE CONNEXION CLIENT (SANS PROFILS PUBLICS EXPOSÉS) -->
+  <!-- MODALE CONNEXION CLIENT -->
   <div id="loginModal" class="player-modal" hidden>
     <div class="player-backdrop" id="closeLoginBackdrop"></div>
     <div class="login-modal-card">
       <div class="login-modal-head">
         <div class="brand">
           <span class="brand-mark">TN</span>
-          <span class="brand-name">Espace <strong>Client</strong></span>
+          <span class="brand-name">Connexion <strong>TN•VOD</strong></span>
         </div>
         <button type="button" id="closeLoginBtn" class="close-btn" aria-label="Fermer">X</button>
       </div>
-      <p class="login-sub">Connectez-vous pour synchroniser votre liste et vos reprises de lecture.</p>
+      <p id="loginContextMsg" class="login-sub">Saisissez vos identifiants pour accéder à la lecture HD, à Ma Liste et à la reprise automatique.</p>
 
       <form id="loginForm" class="login-form" autocomplete="on">
         <div class="field">
           <label for="usernameInput">Identifiant</label>
-          <input id="usernameInput" name="username" type="text" placeholder="Votre identifiant" required />
+          <input id="usernameInput" name="username" type="text" placeholder="Identifiant" required />
         </div>
         <div class="field">
           <label for="passwordInput">Mot de passe</label>
           <div class="password-wrap">
-            <input id="passwordInput" name="password" type="password" placeholder="Votre mot de passe" required />
+            <input id="passwordInput" name="password" type="password" placeholder="Mot de passe" required />
             <button type="button" id="togglePwdBtn" class="eye-btn">Voir</button>
           </div>
         </div>
