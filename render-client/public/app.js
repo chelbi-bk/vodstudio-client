@@ -127,30 +127,19 @@ function syncModeUI() {
   const badge = $('sessionStatusBadge');
   const loginBtn = $('openLoginBtn');
   const logoutBtn = $('logoutBtn');
-  const banner = $('modeBanner');
-  const bannerText = $('modeBannerText');
-  const bannerBtn = $('bannerLoginBtn');
   const listCounterBtn = $('headerListBtn');
 
   if (connected) {
-    badge.textContent = `Connecté • ${currentUser.name || currentUser.username}`;
+    badge.textContent = currentUser.name || currentUser.username;
     badge.className = 'session-pill connected';
     loginBtn.hidden = true;
     logoutBtn.hidden = false;
-
-    banner.className = 'mode-banner member-banner';
-    bannerText.innerHTML = `Espace abonné <strong>${currentUser.name || currentUser.username}</strong> actif : lecture HD débloquée, Ma Liste synchronisée et reprise automatique activée.`;
-    bannerBtn.hidden = true;
     listCounterBtn.classList.remove('locked-feature');
   } else {
-    badge.textContent = 'Mode Visiteur';
+    badge.textContent = 'Aperçu';
     badge.className = 'session-pill guest';
     loginBtn.hidden = false;
     logoutBtn.hidden = true;
-
-    banner.className = 'mode-banner guest-banner';
-    bannerText.innerHTML = `Vous êtes en <strong>Mode Visiteur</strong> : explorez la grille thématique TN•VOD et connectez-vous pour lire les vidéos, utiliser Ma Liste et reprendre votre lecture.`;
-    bannerBtn.hidden = false;
     listCounterBtn.classList.add('locked-feature');
 
     if (activeTheme === '__mylist__') {
@@ -274,7 +263,8 @@ function setHero(video) {
 
 function createVideoCard(v) {
   const card = document.createElement('article');
-  card.className = 'video-card';
+  const isMystery = Boolean(v.mystery && !isConnected());
+  card.className = `video-card${isMystery ? ' is-mystery' : ''}`;
   const connected = isConnected();
   const prog = getVideoProgress(v.id);
   const pct =
@@ -288,8 +278,13 @@ function createVideoCard(v) {
   card.innerHTML = `
     <div class="thumb-box">
       <img src="${v.thumbnail_url || ''}" alt="${(v.title || '').replace(/"/g, '&quot;')}" loading="lazy" />
-      <span class="quality-pill">${connected ? 'TN•HD' : 'APERÇU'}</span>
-      <span class="duration-pill">${formatDuration(v.duration)}</span>
+      <span class="quality-pill">${connected ? 'TN•HD' : isMystery ? 'EXCLUSIF' : 'EXTRAIT'}</span>
+      ${v.duration ? `<span class="duration-pill">${formatDuration(v.duration)}</span>` : ''}
+      ${
+        isMystery
+          ? `<div class="mystery-veil"><span class="mystery-tag">Contenu verrouillé</span><span class="mystery-sub">Connectez-vous pour révéler</span></div>`
+          : ''
+      }
       ${pct > 0 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ''}
     </div>
     <div class="card-body">
@@ -302,10 +297,12 @@ function createVideoCard(v) {
             ? `Reprise ${formatClock(prog.time)}`
             : connected
             ? 'Lecture HD'
-            : 'Compte requis'
+            : isMystery
+            ? 'Réservé aux membres'
+            : 'Avant-première'
         }</span>
         <button type="button" class="fav-mini-btn ${saved ? 'saved' : ''}" data-list-toggle-id="${v.id}">${
-          !connected ? 'Connexion' : saved ? '✓ Dans Ma Liste' : '+ Ma Liste'
+          !connected ? 'Débloquer' : saved ? '✓ Dans Ma Liste' : '+ Ma Liste'
         }</button>
       </div>
     </div>
@@ -314,6 +311,10 @@ function createVideoCard(v) {
   const toggleBtn = card.querySelector('[data-list-toggle-id]');
   toggleBtn.addEventListener('click', (ev) => {
     ev.stopPropagation();
+    if (!connected) {
+      promptLogin('Connectez-vous pour révéler tout le catalogue et gérer Ma Liste.');
+      return;
+    }
     toggleMyListItem(v.id);
   });
 
@@ -401,6 +402,22 @@ function renderCatalog() {
     const group = searchedAll.filter((v) => (v.category || 'Sélection Tunisie') === themeName);
     renderShelf(themeName, group, container);
   });
+
+  if (!connected) {
+    const wall = document.createElement('div');
+    wall.className = 'suspense-wall';
+    wall.innerHTML = `
+      <div class="suspense-wall-copy">
+        <h3>Envie de découvrir la suite de la grille TN•VOD ?</h3>
+        <p>Vous visualisez actuellement un aperçu limité. Connectez-vous pour révéler tous les programmes cachés, lancer la diffusion HD et enregistrer vos favoris.</p>
+      </div>
+      <button type="button" class="btn-play" id="wallUnlockBtn">Débloquer tout le catalogue</button>
+    `;
+    wall.querySelector('#wallUnlockBtn').addEventListener('click', () => {
+      promptLogin('Connectez-vous pour débloquer l’intégralité des programmes TN•VOD.');
+    });
+    container.appendChild(wall);
+  }
 }
 
 function setupSubtitles(video) {
@@ -581,7 +598,6 @@ function startStream(protocol) {
 
 window.addEventListener('DOMContentLoaded', async () => {
   $('openLoginBtn').addEventListener('click', () => promptLogin());
-  $('bannerLoginBtn').addEventListener('click', () => promptLogin());
   $('closeLoginBtn').addEventListener('click', () => { $('loginModal').hidden = true; });
   $('closeLoginBackdrop').addEventListener('click', () => { $('loginModal').hidden = true; });
 

@@ -219,17 +219,49 @@ const server = http.createServer(async (req, res) => {
         ...EXTRA_VIDEOS.filter((v) => !seenIds.has(String(v.id))),
       ];
 
-      // En mode déconnecté, les URLs de lecture ne sont pas exposées afin de verrouiller le streaming aux membres connectés
-      const items = sessionUser
-        ? merged
-        : merged.map(({ hls_url, dash_url, ...publicMeta }) => ({ ...publicMeta, locked: true }));
+      if (sessionUser) {
+        return sendJson(res, 200, { authenticated: true, totalCount: merged.length, data: merged });
+      }
 
-      return sendJson(res, 200, { authenticated: Boolean(sessionUser), data: items });
+      // Mode déconnecté : 1 avant-première visible par thème, les autres programmes sont masqués en cartes mystères
+      const seenThemes = new Set();
+      const teaserItems = merged.map((v, idx) => {
+        const theme = v.category || 'Sélection Tunisie';
+        const isPreview = !seenThemes.has(theme);
+        if (isPreview) seenThemes.add(theme);
+
+        if (isPreview) {
+          return {
+            id: v.id,
+            title: v.title,
+            description: v.description,
+            category: theme,
+            duration: v.duration,
+            thumbnail_url: v.thumbnail_url,
+            locked: true,
+            mystery: false,
+          };
+        }
+
+        return {
+          id: `mystery-${idx}`,
+          title: 'Programme exclusif TN•VOD',
+          description: 'Connectez-vous pour dévoiler ce programme et accéder à l’intégralité de la grille HD.',
+          category: theme,
+          duration: null,
+          thumbnail_url: v.thumbnail_url,
+          locked: true,
+          mystery: true,
+        };
+      });
+
+      return sendJson(res, 200, {
+        authenticated: false,
+        totalCount: merged.length,
+        data: teaserItems,
+      });
     } catch {
-      const fallback = sessionUser
-        ? EXTRA_VIDEOS
-        : EXTRA_VIDEOS.map(({ hls_url, dash_url, ...publicMeta }) => ({ ...publicMeta, locked: true }));
-      return sendJson(res, 200, { authenticated: Boolean(sessionUser), data: fallback });
+      return sendJson(res, 200, { authenticated: Boolean(sessionUser), totalCount: 0, data: [] });
     }
   }
 
