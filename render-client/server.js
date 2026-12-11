@@ -12,6 +12,21 @@ const PUBLIC_CDN_URL = (
   'https://sgpsitwjrlfdpmdnugal.supabase.co/storage/v1/object/public/vod-public'
 ).replace(/\/+$/, '');
 
+const SESSION_SECRET =
+  process.env.SESSION_SECRET ||
+  crypto.createHash('sha256').update(PUBLIC_CDN_URL + ':tnvod-2026').digest('hex');
+
+const USERS = {
+  sadreddine: {
+    pass: process.env.SADREDDINE_PASS || 'VodSadreddine2026!',
+    name: 'Sadreddine',
+  },
+  soumaya: {
+    pass: process.env.SOUMAYA_PASS || 'VodSoumaya2026!',
+    name: 'Soumaya',
+  },
+};
+
 const EXTRA_VIDEOS = [
   {
     id: 'tn-theme-patrimoine-sfax',
@@ -66,6 +81,66 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
+function safeEqual(a, b) {
+  const bufA = Buffer.from(String(a));
+  const bufB = Buffer.from(String(b));
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
+
+function signToken(username) {
+  const exp = Date.now() + 7 * 24 * 3600 * 1000;
+  const payload = Buffer.from(JSON.stringify({ u: username, exp })).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyToken(token) {
+  if (!token || !token.includes('.')) return null;
+  const [payload, sig] = token.split('.');
+  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  if (!safeEqual(sig, expected)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!data.exp || Date.now() > data.exp) return null;
+    if (!Object.hasOwn(USERS, data.u)) return null;
+    return { username: data.u, name: USERS[data.u].name };
+  } catch {
+    return null;
+  }
+}
+
+function parseCookies(req) {
+  const raw = req.headers.cookie || '';
+  const out = {};
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx > -1) out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return out;
+}
+
+function getSessionUser(req) {
+  return verifyToken(parseCookies(req).vod_session);
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+      if (body.length > 16384) reject(new Error('Payload trop volumineux'));
+    });
+    req.on('end', () => {
+      try {
+        resolve(body ? JSON.parse(body) : {});
+      } catch {
+        reject(new Error('JSON invalide'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
 function normalizeTheme(video) {
   const raw = String(video.category || '').trim();
   const titleLower = String(video.title || '').toLowerCase();
@@ -82,10 +157,11 @@ function normalizeTheme(video) {
   return raw || 'Sélection Tunisie';
 }
 
-function sendJson(res, status, obj) {
+function sendJson(res, status, obj, extraHeaders = {}) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...extraHeaders,
   });
   res.end(JSON.stringify(obj));
 }
@@ -98,11 +174,33 @@ const server = http.createServer(async (req, res) => {
 
   const urlPath = req.url.split('?')[0];
 
-  if (urlPath === '/api/auth/me') {
-    return sendJson(res, 200, {
-      authenticated: true,
-      user: { username: 'public', name: 'Spectateur TN•VOD', role: 'Accès Public' },
-    });
+  if (urlPath === '/api/auth/login' && req.method === 'POST') {
+    try {
+      const { username, password } = await readJsonBody(req);
+      const u = String(username || '').trim().toLowerCase();
+      const p = String(password || '');
+      if (!Object.hasOwn(USERS, u) || !safeEqual(p, USERS[u].pass)) {
+        return sendJson(res, 401, { error: 'Identifiant ou mot de passe incorrect.' });
+      }
+      const token = signToken(u);
+      const isHttps = req.headers['x-forwarded-proto'] === 'https';
+      const cookie = `vod_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 24 * 3600}${isHttps ? '; Secure' : ''}`;
+      return sendJson(res, 200, { authenticated: true, user: { username: u, name: USERS[u].name } }, { 'Set-Cookie': cookie });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  if (urlPath === '/api/auth/logout' && req.method === 'POST') {
+    const isHttps = req.headers['x-forwarded-proto'] === 'https';
+    const clearCookie = `vod_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT${isHttps ? '; Secure' : ''}`;
+    return sendJson(res, 200, { authenticated: false }, { 'Set-Cookie': clearCookie });
+  }
+
+  if (urlPath === '/api/auth/me' && req.method === 'GET') {
+    const user = getSessionUser(req);
+    if (!user) return sendJson(res, 200, { authenticated: false, user: null });
+    return sendJson(res, 200, { authenticated: true, user });
   }
 
   if (urlPath === '/api/videos' && req.method === 'GET') {
@@ -121,7 +219,7 @@ const server = http.createServer(async (req, res) => {
       ];
 
       return sendJson(res, 200, { data: merged });
-    } catch (err) {
+    } catch {
       return sendJson(res, 200, { data: EXTRA_VIDEOS });
     }
   }
@@ -137,5 +235,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`[TN•VOD] Serveur public actif sur le port ${PORT}`);
+  console.log(`[TN•VOD] Serveur actif sur le port ${PORT}`);
 });

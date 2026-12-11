@@ -32,6 +32,11 @@
         <button id="headerListBtn" type="button" class="list-counter-btn">
           Ma Liste (<span id="headerListCount">0</span>)
         </button>
+        <div class="account-box">
+          <span id="sessionStatusBadge" class="session-pill">Invité</span>
+          <button id="openLoginBtn" type="button" class="auth-btn auth-btn-login">Se connecter</button>
+          <button id="logoutBtn" type="button" class="auth-btn auth-btn-logout" hidden>Se déconnecter</button>
+        </div>
       </div>
     </header>
 
@@ -57,6 +62,37 @@
 
       <section id="catalogContainer" class="catalog"></section>
     </main>
+  </div>
+
+  <!-- MODALE CONNEXION CLIENT (SANS PROFILS PUBLICS EXPOSÉS) -->
+  <div id="loginModal" class="player-modal" hidden>
+    <div class="player-backdrop" id="closeLoginBackdrop"></div>
+    <div class="login-modal-card">
+      <div class="login-modal-head">
+        <div class="brand">
+          <span class="brand-mark">TN</span>
+          <span class="brand-name">Espace <strong>Client</strong></span>
+        </div>
+        <button type="button" id="closeLoginBtn" class="close-btn" aria-label="Fermer">X</button>
+      </div>
+      <p class="login-sub">Connectez-vous pour synchroniser votre liste et vos reprises de lecture.</p>
+
+      <form id="loginForm" class="login-form" autocomplete="on">
+        <div class="field">
+          <label for="usernameInput">Identifiant</label>
+          <input id="usernameInput" name="username" type="text" placeholder="Votre identifiant" required />
+        </div>
+        <div class="field">
+          <label for="passwordInput">Mot de passe</label>
+          <div class="password-wrap">
+            <input id="passwordInput" name="password" type="password" placeholder="Votre mot de passe" required />
+            <button type="button" id="togglePwdBtn" class="eye-btn">Voir</button>
+          </div>
+        </div>
+        <div id="loginError" class="login-error" hidden></div>
+        <button type="submit" id="loginSubmitBtn" class="btn-play btn-full">Se connecter</button>
+      </form>
+    </div>
   </div>
 
   <!-- LECTEUR VIDÉO -->

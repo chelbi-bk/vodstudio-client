@@ -1,3 +1,4 @@
+let currentUser = null;
 let allVideos = [];
 let activeTheme = 'all';
 let searchQuery = '';
@@ -11,12 +12,21 @@ let customBlobVttUrl = null;
 
 const $ = (id) => document.getElementById(id);
 
-const LIST_STORAGE_KEY = 'tnvod_public_my_list_v2';
-const PROGRESS_STORAGE_KEY = 'tnvod_public_progress_v2';
+function getAccountScope() {
+  return currentUser?.username ? `client_${currentUser.username}` : 'guest';
+}
+
+function getListStorageKey() {
+  return `tnvod_mylist_${getAccountScope()}`;
+}
+
+function getProgressStorageKey() {
+  return `tnvod_progress_${getAccountScope()}`;
+}
 
 function readListIds() {
   try {
-    const raw = JSON.parse(localStorage.getItem(LIST_STORAGE_KEY) || '[]');
+    const raw = JSON.parse(localStorage.getItem(getListStorageKey()) || '[]');
     if (!Array.isArray(raw)) return [];
     return [...new Set(raw.map((id) => String(id).trim()).filter(Boolean))];
   } catch {
@@ -26,7 +36,7 @@ function readListIds() {
 
 function writeListIds(ids) {
   const clean = [...new Set(ids.map((id) => String(id).trim()).filter(Boolean))];
-  localStorage.setItem(LIST_STORAGE_KEY, JSON.stringify(clean));
+  localStorage.setItem(getListStorageKey(), JSON.stringify(clean));
   return clean;
 }
 
@@ -49,7 +59,7 @@ function toggleMyListItem(videoId) {
 
 function getWatchProgressMap() {
   try {
-    return JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY) || '{}');
+    return JSON.parse(localStorage.getItem(getProgressStorageKey()) || '{}');
   } catch {
     return {};
   }
@@ -72,7 +82,7 @@ function saveVideoProgress(videoId, currentTime, duration) {
       updatedAt: Date.now(),
     };
   }
-  localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(map));
+  localStorage.setItem(getProgressStorageKey(), JSON.stringify(map));
 }
 
 function formatClock(sec) {
@@ -91,6 +101,24 @@ function formatDuration(sec) {
   const m = Math.floor((s % 3600) / 60);
   if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
   return `${m} min`;
+}
+
+function syncAuthUI() {
+  const badge = $('sessionStatusBadge');
+  const loginBtn = $('openLoginBtn');
+  const logoutBtn = $('logoutBtn');
+
+  if (currentUser && currentUser.username) {
+    badge.textContent = currentUser.name || currentUser.username;
+    badge.classList.add('connected');
+    loginBtn.hidden = true;
+    logoutBtn.hidden = false;
+  } else {
+    badge.textContent = 'Invité';
+    badge.classList.remove('connected');
+    loginBtn.hidden = false;
+    logoutBtn.hidden = true;
+  }
 }
 
 function syncButtonListState(btn, inList) {
@@ -118,8 +146,19 @@ function syncAllListIndicators() {
   });
 }
 
+async function refreshSession() {
+  try {
+    const res = await fetch('/api/auth/me', { cache: 'no-store' });
+    const data = await res.json();
+    currentUser = data.authenticated && data.user ? data.user : null;
+  } catch {
+    currentUser = null;
+  }
+  syncAuthUI();
+}
+
 async function loadCatalog() {
-  const res = await fetch('/api/videos');
+  const res = await fetch('/api/videos', { cache: 'no-store' });
   const payload = await res.json();
   allVideos = Array.isArray(payload.data)
     ? payload.data.map((v) => ({ ...v, id: String(v.id), category: v.category || 'Sélection Tunisie' }))
@@ -469,7 +508,72 @@ function startStream(protocol) {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
+  $('openLoginBtn').addEventListener('click', () => {
+    $('loginError').hidden = true;
+    $('loginModal').hidden = false;
+    $('usernameInput').focus();
+  });
+
+  $('closeLoginBtn').addEventListener('click', () => { $('loginModal').hidden = true; });
+  $('closeLoginBackdrop').addEventListener('click', () => { $('loginModal').hidden = true; });
+
+  $('togglePwdBtn').addEventListener('click', () => {
+    const inp = $('passwordInput');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  });
+
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errBox = $('loginError');
+    const btn = $('loginSubmitBtn');
+    errBox.hidden = true;
+    btn.disabled = true;
+    btn.textContent = 'Connexion...';
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: $('usernameInput').value,
+          password: $('passwordInput').value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errBox.textContent = data.error || 'Échec de connexion.';
+        errBox.hidden = false;
+      } else {
+        currentUser = data.user;
+        $('loginForm').reset();
+        $('loginModal').hidden = true;
+        syncAuthUI();
+        renderCatalog();
+        syncAllListIndicators();
+      }
+    } catch {
+      errBox.textContent = 'Erreur réseau.';
+      errBox.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Se connecter';
+    }
+  });
+
+  $('logoutBtn').addEventListener('click', async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {}
+    currentUser = null;
+    activeTheme = 'all';
+    closePlayer();
+    syncAuthUI();
+    buildThemeNav();
+    renderCatalog();
+    syncAllListIndicators();
+  });
+
   $('headerListBtn').addEventListener('click', () => {
     activeTheme = activeTheme === '__mylist__' ? 'all' : '__mylist__';
     buildThemeNav();
@@ -517,8 +621,12 @@ window.addEventListener('DOMContentLoaded', () => {
   $('closePlayerBtn').addEventListener('click', closePlayer);
   $('closePlayerBackdrop').addEventListener('click', closePlayer);
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !$('playerModal').hidden) closePlayer();
+    if (e.key === 'Escape') {
+      if (!$('playerModal').hidden) closePlayer();
+      if (!$('loginModal').hidden) $('loginModal').hidden = true;
+    }
   });
 
-  loadCatalog();
+  await refreshSession();
+  await loadCatalog();
 });
