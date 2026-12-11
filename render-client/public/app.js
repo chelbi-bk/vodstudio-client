@@ -1,6 +1,5 @@
-let currentUser = null;
 let allVideos = [];
-let activeCategory = 'all';
+let activeTheme = 'all';
 let searchQuery = '';
 let featuredVideo = null;
 let activeVideo = null;
@@ -12,54 +11,68 @@ let customBlobVttUrl = null;
 
 const $ = (id) => document.getElementById(id);
 
-function userStorageKey(prefix) {
-  const u = currentUser?.username || 'guest';
-  return `vodstudio_${u}_${prefix}`;
-}
+const LIST_STORAGE_KEY = 'tnvod_public_my_list_v2';
+const PROGRESS_STORAGE_KEY = 'tnvod_public_progress_v2';
 
-function getFavorites() {
+function readListIds() {
   try {
-    return JSON.parse(localStorage.getItem(userStorageKey('favorites')) || '[]');
+    const raw = JSON.parse(localStorage.getItem(LIST_STORAGE_KEY) || '[]');
+    if (!Array.isArray(raw)) return [];
+    return [...new Set(raw.map((id) => String(id).trim()).filter(Boolean))];
   } catch {
     return [];
   }
 }
 
-function toggleFavorite(videoId) {
+function writeListIds(ids) {
+  const clean = [...new Set(ids.map((id) => String(id).trim()).filter(Boolean))];
+  localStorage.setItem(LIST_STORAGE_KEY, JSON.stringify(clean));
+  return clean;
+}
+
+function isInMyList(videoId) {
+  if (!videoId) return false;
+  return readListIds().includes(String(videoId));
+}
+
+function toggleMyListItem(videoId) {
   if (!videoId) return;
-  const favs = new Set(getFavorites());
-  if (favs.has(videoId)) favs.delete(videoId);
-  else favs.add(videoId);
-  localStorage.setItem(userStorageKey('favorites'), JSON.stringify([...favs]));
-  syncFavButtons(videoId);
+  const target = String(videoId);
+  const current = readListIds();
+  const next = current.includes(target)
+    ? current.filter((id) => id !== target)
+    : [...current, target];
+  writeListIds(next);
+  syncAllListIndicators();
   renderCatalog();
 }
 
 function getWatchProgressMap() {
   try {
-    return JSON.parse(localStorage.getItem(userStorageKey('progress')) || '{}');
+    return JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY) || '{}');
   } catch {
     return {};
   }
 }
 
 function getVideoProgress(videoId) {
-  return getWatchProgressMap()[videoId] || null;
+  return getWatchProgressMap()[String(videoId)] || null;
 }
 
 function saveVideoProgress(videoId, currentTime, duration) {
   if (!videoId || !Number.isFinite(currentTime) || currentTime < 5) return;
+  const key = String(videoId);
   const map = getWatchProgressMap();
   if (duration > 0 && currentTime / duration >= 0.96) {
-    delete map[videoId];
+    delete map[key];
   } else {
-    map[videoId] = {
+    map[key] = {
       time: Math.floor(currentTime),
       duration: Math.floor(duration || 0),
       updatedAt: Date.now(),
     };
   }
-  localStorage.setItem(userStorageKey('progress'), JSON.stringify(map));
+  localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(map));
 }
 
 function formatClock(sec) {
@@ -80,95 +93,80 @@ function formatDuration(sec) {
   return `${m} min`;
 }
 
-function syncFavButtons(videoId) {
-  const isFav = Boolean(videoId && getFavorites().includes(videoId));
-  const label = isFav ? '✓ Dans Ma Liste' : '＋ Ma Liste';
-  ['heroFavBtn', 'playerFavBtn'].forEach((id) => {
-    const btn = $(id);
-    if (!btn) return;
-    btn.textContent = label;
-    btn.classList.toggle('active-fav', isFav);
+function syncButtonListState(btn, inList) {
+  if (!btn) return;
+  btn.textContent = inList ? '✓ Dans Ma Liste' : '+ Ma Liste';
+  btn.classList.toggle('active-fav', inList);
+}
+
+function syncAllListIndicators() {
+  const ids = readListIds();
+  const countEl = $('headerListCount');
+  if (countEl) countEl.textContent = String(ids.length);
+
+  const headerBtn = $('headerListBtn');
+  if (headerBtn) headerBtn.classList.toggle('active', activeTheme === '__mylist__');
+
+  syncButtonListState($('heroFavBtn'), isInMyList(featuredVideo?.id));
+  syncButtonListState($('playerFavBtn'), isInMyList(activeVideo?.id));
+
+  document.querySelectorAll('[data-list-toggle-id]').forEach((btn) => {
+    const vid = String(btn.dataset.listToggleId);
+    const saved = ids.includes(vid);
+    btn.textContent = saved ? '✓ Dans Ma Liste' : '+ Ma Liste';
+    btn.classList.toggle('saved', saved);
   });
-}
-
-function showLogin() {
-  $('loginView').hidden = false;
-  $('appView').hidden = true;
-}
-
-function showApp(user) {
-  currentUser = user;
-  $('userNameLabel').textContent = user.name;
-  $('userRoleLabel').textContent = user.role || 'Membre VIP';
-  const av = $('userAvatar');
-  av.textContent = user.name.charAt(0).toUpperCase();
-  av.className = `avatar ${user.username === 'soumaya' ? 'avatar-rose' : 'avatar-blue'}`;
-  $('loginView').hidden = true;
-  $('appView').hidden = false;
-}
-
-async function checkSession() {
-  try {
-    const res = await fetch('/api/auth/me');
-    if (res.ok) {
-      const data = await res.json();
-      if (data.authenticated && data.user) {
-        showApp(data.user);
-        await loadCatalog();
-        return;
-      }
-    }
-  } catch {}
-  showLogin();
 }
 
 async function loadCatalog() {
   const res = await fetch('/api/videos');
-  if (res.status === 401) {
-    showLogin();
-    return;
-  }
   const payload = await res.json();
-  allVideos = Array.isArray(payload.data) ? payload.data : [];
-  buildCategoryNav();
+  allVideos = Array.isArray(payload.data)
+    ? payload.data.map((v) => ({ ...v, id: String(v.id), category: v.category || 'Sélection Tunisie' }))
+    : [];
+  buildThemeNav();
   renderCatalog();
+  syncAllListIndicators();
 }
 
-function buildCategoryNav() {
+function buildThemeNav() {
   const nav = $('categoryNav');
-  const cats = [...new Set(allVideos.map((v) => v.category).filter(Boolean))];
+  const themes = [...new Set(allVideos.map((v) => v.category).filter(Boolean))];
   nav.innerHTML = '';
 
   const addBtn = (label, value) => {
     const btn = document.createElement('button');
-    btn.className = `nav-btn ${activeCategory === value ? 'active' : ''}`;
+    btn.type = 'button';
+    btn.className = `nav-btn ${activeTheme === value ? 'active' : ''}`;
     btn.textContent = label;
     btn.onclick = () => {
-      activeCategory = value;
-      buildCategoryNav();
+      activeTheme = value;
+      buildThemeNav();
       renderCatalog();
+      syncAllListIndicators();
     };
     nav.appendChild(btn);
   };
 
-  addBtn('Accueil', 'all');
-  addBtn('Ma Liste', '__favorites__');
-  cats.forEach((c) => addBtn(c, c));
+  addBtn('Tous les thèmes', 'all');
+  addBtn('Ma Liste', '__mylist__');
+  themes.forEach((t) => addBtn(t, t));
 }
 
 function setHero(video) {
   featuredVideo = video;
   if (!video) {
-    $('heroTitle').textContent = 'Catalogue prêt';
-    $('heroDesc').textContent = 'Aucune vidéo publiée pour le moment.';
+    $('heroTitle').textContent = 'Grille TN•VOD prête';
+    $('heroDesc').textContent = 'Aucun programme disponible dans ce filtre.';
     $('heroPlayBtn').disabled = true;
     $('heroResumeBadge').hidden = true;
+    syncAllListIndicators();
     return;
   }
   $('heroPlayBtn').disabled = false;
-  $('heroTitle').textContent = video.title || 'Sans titre';
-  $('heroDesc').textContent = video.description || 'Disponible en streaming adaptatif 1080p / 720p / 480p.';
-  $('heroCategory').textContent = video.category || 'Vidéo';
+  $('heroTitle').textContent = video.title || 'Programme';
+  $('heroDesc').textContent = video.description || 'Programme disponible en streaming adaptatif HD.';
+  $('heroCategory').textContent = video.category || 'Sélection Tunisie';
   $('heroDuration').textContent = `${formatDuration(video.duration)} • HLS & DASH`;
   if (video.thumbnail_url) {
     $('heroBg').style.backgroundImage = `url("${video.thumbnail_url}")`;
@@ -182,7 +180,7 @@ function setHero(video) {
   } else {
     badge.hidden = true;
   }
-  syncFavButtons(video.id);
+  syncAllListIndicators();
 }
 
 function createVideoCard(v) {
@@ -195,32 +193,30 @@ function createVideoCard(v) {
       : prog && prog.time > 5
       ? 35
       : 0;
-  const isFav = getFavorites().includes(v.id);
+  const saved = isInMyList(v.id);
 
   card.innerHTML = `
     <div class="thumb-box">
       <img src="${v.thumbnail_url || ''}" alt="${(v.title || '').replace(/"/g, '&quot;')}" loading="lazy" />
-      <span class="quality-pill">1080p HD</span>
+      <span class="quality-pill">TN•HD</span>
       <span class="duration-pill">${formatDuration(v.duration)}</span>
-      <div class="thumb-overlay">
-        <div class="play-circle">Lire</div>
-      </div>
       ${pct > 0 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ''}
     </div>
     <div class="card-body">
-      <div class="card-cat">${v.category || 'Streaming'}</div>
-      <h4 class="card-title">${v.title || 'Vidéo'}</h4>
-      <p class="card-desc">${v.description || 'Lecture instantanée sans coupure.'}</p>
+      <div class="card-cat">${v.category || 'Sélection Tunisie'}</div>
+      <h3 class="card-title">${v.title || 'Programme'}</h3>
+      <p class="card-desc">${v.description || 'Diffusion adaptative haute définition.'}</p>
       <div class="card-actions-row">
-        <span class="resume-hint">${prog && prog.time > 5 ? `Reprise ${formatClock(prog.time)}` : 'Prêt'}</span>
-        <button type="button" class="fav-mini-btn ${isFav ? 'saved' : ''}">${isFav ? '✓ Liste' : '＋ Liste'}</button>
+        <span class="resume-hint">${prog && prog.time > 5 ? `Reprise ${formatClock(prog.time)}` : v.category || 'HD'}</span>
+        <button type="button" class="fav-mini-btn ${saved ? 'saved' : ''}" data-list-toggle-id="${v.id}">${saved ? '✓ Dans Ma Liste' : '+ Ma Liste'}</button>
       </div>
     </div>
   `;
 
-  card.querySelector('.fav-mini-btn').addEventListener('click', (ev) => {
+  const toggleBtn = card.querySelector('[data-list-toggle-id]');
+  toggleBtn.addEventListener('click', (ev) => {
     ev.stopPropagation();
-    toggleFavorite(v.id);
+    toggleMyListItem(v.id);
   });
 
   card.onclick = () => openPlayer(v);
@@ -229,10 +225,10 @@ function createVideoCard(v) {
 
 function renderShelf(title, items, container) {
   if (!items.length) return;
-  const shelf = document.createElement('div');
+  const shelf = document.createElement('section');
   shelf.innerHTML = `
     <div class="shelf-header">
-      <h3 class="shelf-title">${title}</h3>
+      <h2 class="shelf-title">${title}</h2>
       <span class="shelf-count">${items.length} programme${items.length > 1 ? 's' : ''}</span>
     </div>
     <div class="cards-grid"></div>
@@ -244,7 +240,7 @@ function renderShelf(title, items, container) {
 
 function renderCatalog() {
   const q = searchQuery.trim().toLowerCase();
-  const favIds = new Set(getFavorites());
+  const listIds = readListIds();
   const progressMap = getWatchProgressMap();
 
   const matchesSearch = (v) =>
@@ -253,43 +249,57 @@ function renderCatalog() {
     (v.description || '').toLowerCase().includes(q) ||
     (v.category || '').toLowerCase().includes(q);
 
-  const filtered = allVideos.filter((v) => {
-    const matchCat =
-      activeCategory === 'all' ||
-      (activeCategory === '__favorites__' ? favIds.has(v.id) : v.category === activeCategory);
-    return matchCat && matchesSearch(v);
-  });
+  const byId = new Map(allVideos.map((v) => [String(v.id), v]));
+  const myListVideos = listIds
+    .map((id) => byId.get(String(id)))
+    .filter((v) => Boolean(v) && matchesSearch(v));
 
   const continueWatching = allVideos
-    .filter((v) => (progressMap[v.id]?.time || 0) > 5 && matchesSearch(v))
-    .sort((a, b) => (progressMap[b.id]?.updatedAt || 0) - (progressMap[a.id]?.updatedAt || 0));
-
-  const favoritesList = allVideos.filter((v) => favIds.has(v.id) && matchesSearch(v));
-
-  setHero(continueWatching[0] || filtered[0] || allVideos[0] || null);
+    .filter((v) => (progressMap[String(v.id)]?.time || 0) > 5 && matchesSearch(v))
+    .sort((a, b) => (progressMap[String(b.id)]?.updatedAt || 0) - (progressMap[String(a.id)]?.updatedAt || 0));
 
   const container = $('catalogContainer');
   container.innerHTML = '';
 
-  if (activeCategory === 'all' && !q) {
+  if (activeTheme === '__mylist__') {
+    setHero(myListVideos[0] || allVideos[0] || null);
+    if (!myListVideos.length) {
+      container.innerHTML = `<div class="empty-state">Votre liste est vide. Cliquez sur <strong>+ Ma Liste</strong> sur n'importe quel programme pour l'ajouter ici.</div>`;
+      return;
+    }
+    renderShelf('Ma Liste', myListVideos, container);
+    return;
+  }
+
+  if (activeTheme !== 'all') {
+    const themeItems = allVideos.filter((v) => v.category === activeTheme && matchesSearch(v));
+    setHero(themeItems[0] || allVideos[0] || null);
+    if (!themeItems.length) {
+      container.innerHTML = `<div class="empty-state">Aucun programme trouvé dans ce thème.</div>`;
+      return;
+    }
+    renderShelf(activeTheme, themeItems, container);
+    return;
+  }
+
+  const searchedAll = allVideos.filter(matchesSearch);
+  setHero(continueWatching[0] || searchedAll[0] || null);
+
+  if (!searchedAll.length) {
+    container.innerHTML = `<div class="empty-state">Aucun programme ne correspond à votre recherche.</div>`;
+    return;
+  }
+
+  if (!q) {
     renderShelf('Reprendre la lecture', continueWatching, container);
-    renderShelf('Ma Liste', favoritesList, container);
-    renderShelf('Tout le catalogue', allVideos, container);
-    return;
+    renderShelf('Ma Liste', myListVideos, container);
   }
 
-  if (!filtered.length) {
-    container.innerHTML = `<div class="empty-state">Aucune vidéo ne correspond à votre sélection.</div>`;
-    return;
-  }
-
-  const label =
-    activeCategory === '__favorites__'
-      ? 'Ma Liste'
-      : activeCategory === 'all'
-      ? 'Résultats de recherche'
-      : activeCategory;
-  renderShelf(label, filtered, container);
+  const themes = [...new Set(searchedAll.map((v) => v.category || 'Sélection Tunisie'))];
+  themes.forEach((themeName) => {
+    const group = searchedAll.filter((v) => (v.category || 'Sélection Tunisie') === themeName);
+    renderShelf(themeName, group, container);
+  });
 }
 
 function setupSubtitles(video) {
@@ -366,9 +376,9 @@ function destroyStreamers() {
 function openPlayer(video) {
   activeVideo = video;
   $('playerTitle').textContent = video.title || 'Lecture';
-  $('playerBadge').textContent = video.category || 'Streaming HD';
+  $('playerBadge').textContent = video.category || 'Sélection Tunisie';
   $('playerDescription').textContent = video.description || '';
-  syncFavButtons(video.id);
+  syncAllListIndicators();
   $('playerModal').hidden = false;
   startStream(activeProtocol);
 
@@ -379,7 +389,7 @@ function openPlayer(video) {
       if (Math.abs((videoEl.currentTime || 0) - prog.time) > 2) {
         videoEl.currentTime = prog.time;
       }
-      $('streamStats').textContent = `Reprise automatique à ${formatClock(prog.time)}`;
+      $('streamStats').textContent = `Reprise à ${formatClock(prog.time)}`;
       videoEl.removeEventListener('loadedmetadata', seekOnce);
     };
     videoEl.addEventListener('loadedmetadata', seekOnce);
@@ -401,6 +411,7 @@ function closePlayer() {
   $('playerModal').hidden = true;
   activeVideo = null;
   renderCatalog();
+  syncAllListIndicators();
 }
 
 function startStream(protocol) {
@@ -445,7 +456,7 @@ function startStream(protocol) {
       });
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = src;
-      $('streamStats').textContent = 'HLS natif Safari/iOS';
+      $('streamStats').textContent = 'HLS natif';
       video.play().catch(() => {});
     }
   } else {
@@ -459,63 +470,17 @@ function startStream(protocol) {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('.profile-chip').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      document.querySelectorAll('.profile-chip').forEach((c) => c.classList.remove('selected'));
-      chip.classList.add('selected');
-      $('usernameInput').value = chip.dataset.user;
-      $('passwordInput').focus();
-    });
-  });
-
-  $('togglePwdBtn').addEventListener('click', () => {
-    const inp = $('passwordInput');
-    inp.type = inp.type === 'password' ? 'text' : 'password';
-  });
-
-  $('loginForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const errBox = $('loginError');
-    const btn = $('loginSubmitBtn');
-    errBox.hidden = true;
-    btn.disabled = true;
-    btn.textContent = 'Connexion...';
-
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: $('usernameInput').value,
-          password: $('passwordInput').value,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        errBox.textContent = data.error || 'Échec de connexion.';
-        errBox.hidden = false;
-      } else {
-        showApp(data.user);
-        await loadCatalog();
-      }
-    } catch {
-      errBox.textContent = 'Impossible de joindre le serveur.';
-      errBox.hidden = false;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Accéder au catalogue';
-    }
-  });
-
-  $('logoutBtn').addEventListener('click', async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    closePlayer();
-    showLogin();
+  $('headerListBtn').addEventListener('click', () => {
+    activeTheme = activeTheme === '__mylist__' ? 'all' : '__mylist__';
+    buildThemeNav();
+    renderCatalog();
+    syncAllListIndicators();
   });
 
   $('searchInput').addEventListener('input', (e) => {
     searchQuery = e.target.value;
     renderCatalog();
+    syncAllListIndicators();
   });
 
   $('heroPlayBtn').addEventListener('click', () => {
@@ -523,11 +488,11 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   $('heroFavBtn').addEventListener('click', () => {
-    if (featuredVideo) toggleFavorite(featuredVideo.id);
+    if (featuredVideo) toggleMyListItem(featuredVideo.id);
   });
 
   $('playerFavBtn').addEventListener('click', () => {
-    if (activeVideo) toggleFavorite(activeVideo.id);
+    if (activeVideo) toggleMyListItem(activeVideo.id);
   });
 
   $('subtitleSelect').addEventListener('change', (e) => {
@@ -555,5 +520,5 @@ window.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'Escape' && !$('playerModal').hidden) closePlayer();
   });
 
-  checkSession();
+  loadCatalog();
 });
