@@ -1,251 +1,320 @@
-const gridEl = document.getElementById('catalog-grid');
-const emptyEl = document.getElementById('empty-state');
-const searchInput = document.getElementById('search-input');
-const categoryFiltersEl = document.getElementById('category-filters');
-
-const playerModal = document.getElementById('player-modal');
-const playerTitle = document.getElementById('player-title');
-const playerMeta = document.getElementById('player-meta');
-const playerDesc = document.getElementById('player-description');
-const playerStats = document.getElementById('player-stats');
-const protocolSelect = document.getElementById('protocol-select');
-const videoEl = document.getElementById('video-player');
-const videoContainer = document.getElementById('video-container');
-
-const uploadModal = document.getElementById('upload-modal');
-const uploadForm = document.getElementById('upload-form');
-const uploadProgressWrap = document.getElementById('upload-progress-wrap');
-const uploadProgressBar = document.getElementById('upload-progress-bar');
-const uploadProgressText = document.getElementById('upload-progress-text');
-const submitUploadBtn = document.getElementById('btn-submit-upload');
-
+let currentUser = null;
 let allVideos = [];
-let activeCategory = 'Toutes';
-let currentVideo = null;
-let shakaPlayer = null;
-let statsInterval = null;
-let pollInterval = null;
+let activeCategory = 'all';
+let searchQuery = '';
+let featuredVideo = null;
+let activeVideo = null;
+let activeProtocol = 'hls';
+let hlsInstance = null;
+let dashInstance = null;
+
+const $ = (id) => document.getElementById(id);
 
 function formatDuration(sec) {
-  if (!sec || isNaN(sec)) return '--:--';
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${String(s).padStart(2, '0')}`;
+  const s = Number(sec || 0);
+  if (!s) return 'HD';
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = Math.floor(s % 60);
+  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+  return `${m}:${String(r).padStart(2, '0')}`;
 }
 
-async function fetchCatalog() {
-  try {
-    const res = await fetch('/api/videos?_t=' + Date.now(), { cache: 'no-store' });
-    const json = await res.json();
-    allVideos = json.data || [];
-    renderFilters();
-    renderCatalog();
+function showLogin() {
+  $('loginView').hidden = false;
+  $('appView').hidden = true;
+}
 
-    const hasProcessing = allVideos.some((v) => v.status === 'processing');
-    if (hasProcessing && !pollInterval) {
-      pollInterval = setInterval(fetchCatalog, 4000);
-    } else if (!hasProcessing && pollInterval) {
-      clearInterval(pollInterval);
-      pollInterval = null;
+function showApp(user) {
+  currentUser = user;
+  $('userNameLabel').textContent = user.name;
+  $('userRoleLabel').textContent = user.role || 'Membre VIP';
+  const av = $('userAvatar');
+  av.textContent = user.name.charAt(0).toUpperCase();
+  av.className = `avatar ${user.username === 'soumaya' ? 'avatar-rose' : 'avatar-blue'}`;
+  $('loginView').hidden = true;
+  $('appView').hidden = false;
+}
+
+async function checkSession() {
+  try {
+    const res = await fetch('/api/auth/me');
+    if (res.ok) {
+      const data = await res.json();
+      if (data.authenticated && data.user) {
+        showApp(data.user);
+        await loadCatalog();
+        return;
+      }
     }
-  } catch (err) {
-    console.error('Erreur chargement catalogue:', err);
+  } catch {}
+  showLogin();
+}
+
+async function loadCatalog() {
+  const res = await fetch('/api/videos');
+  if (res.status === 401) {
+    showLogin();
+    return;
+  }
+  const payload = await res.json();
+  allVideos = Array.isArray(payload.data) ? payload.data : [];
+  buildCategoryNav();
+  renderCatalog();
+}
+
+function buildCategoryNav() {
+  const nav = $('categoryNav');
+  const cats = [...new Set(allVideos.map((v) => v.category).filter(Boolean))];
+  nav.innerHTML = '';
+
+  const addBtn = (label, value) => {
+    const btn = document.createElement('button');
+    btn.className = `nav-btn ${activeCategory === value ? 'active' : ''}`;
+    btn.textContent = label;
+    btn.onclick = () => {
+      activeCategory = value;
+      buildCategoryNav();
+      renderCatalog();
+    };
+    nav.appendChild(btn);
+  };
+
+  addBtn('Accueil', 'all');
+  cats.forEach((c) => addBtn(c, c));
+}
+
+function setHero(video) {
+  featuredVideo = video;
+  if (!video) {
+    $('heroTitle').textContent = 'Catalogue prêt';
+    $('heroDesc').textContent = 'Aucune vidéo publiée pour le moment.';
+    $('heroPlayBtn').disabled = true;
+    return;
+  }
+  $('heroPlayBtn').disabled = false;
+  $('heroTitle').textContent = video.title || 'Sans titre';
+  $('heroDesc').textContent = video.description || 'Disponible en streaming adaptatif 1080p / 720p / 480p.';
+  $('heroCategory').textContent = video.category || 'Vidéo';
+  $('heroDuration').textContent = `${formatDuration(video.duration)} • Multi-débit`;
+  if (video.thumbnail_url) {
+    $('heroBg').style.backgroundImage = `url("${video.thumbnail_url}")`;
   }
 }
 
-function renderFilters() {
-  const categories = ['Toutes', ...new Set(allVideos.map((v) => v.category || 'Autres'))];
-  categoryFiltersEl.innerHTML = '';
-  categories.forEach((cat) => {
-    const btn = document.createElement('button');
-    btn.className = `pill ${cat === activeCategory ? 'active' : ''}`;
-    btn.textContent = cat;
-    btn.onclick = () => {
-      activeCategory = cat;
-      renderFilters();
-      renderCatalog();
-    };
-    categoryFiltersEl.appendChild(btn);
-  });
+function createVideoCard(v) {
+  const card = document.createElement('article');
+  card.className = 'video-card';
+  card.innerHTML = `
+    <div class="thumb-box">
+      <img src="${v.thumbnail_url || ''}" alt="${(v.title || '').replace(/"/g, '&quot;')}" loading="lazy" />
+      <span class="quality-pill">1080p HD</span>
+      <span class="duration-pill">${formatDuration(v.duration)}</span>
+      <div class="thumb-overlay">
+        <div class="play-circle">▶</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-cat">${v.category || 'Streaming'}</div>
+      <h4 class="card-title">${v.title || 'Vidéo'}</h4>
+      <p class="card-desc">${v.description || 'Lecture instantanée sans coupure.'}</p>
+    </div>
+  `;
+  card.onclick = () => openPlayer(v);
+  return card;
 }
 
 function renderCatalog() {
-  const q = searchInput.value.trim().toLowerCase();
+  const q = searchQuery.trim().toLowerCase();
   const filtered = allVideos.filter((v) => {
-    const matchCat = activeCategory === 'Toutes' || (v.category || 'Autres') === activeCategory;
-    const matchQuery =
+    const matchCat = activeCategory === 'all' || v.category === activeCategory;
+    const matchQ =
       !q ||
       (v.title || '').toLowerCase().includes(q) ||
       (v.description || '').toLowerCase().includes(q) ||
       (v.category || '').toLowerCase().includes(q);
-    return matchCat && matchQuery;
+    return matchCat && matchQ;
   });
 
-  if (allVideos.length === 0) {
-    gridEl.innerHTML = '';
-    emptyEl.classList.remove('hidden');
+  setHero(filtered[0] || allVideos[0] || null);
+
+  const container = $('catalogContainer');
+  container.innerHTML = '';
+
+  if (!filtered.length) {
+    container.innerHTML = `<div class="empty-state">Aucune vidéo ne correspond à votre recherche.</div>`;
     return;
   }
-  emptyEl.classList.add('hidden');
 
-  gridEl.innerHTML = filtered
-    .map((v) => {
-      const statusLabel =
-        v.status === 'published'
-          ? 'Publié'
-          : v.status === 'processing'
-          ? `Transcodage ${v.progress || 0}%`
-          : v.status === 'error'
-          ? 'Erreur'
-          : v.status;
-
-      const renditions = Array.isArray(v.renditions) ? v.renditions.join(' / ') : '';
-
-      return `
-        <article class="card">
-          <div class="thumb-wrap" data-id="${v.id}">
-            ${
-              v.thumbnail_url
-                ? `<img src="${v.thumbnail_url}" alt="${v.title}" loading="lazy" />`
-                : `<span class="muted">${v.status === 'processing' ? 'Encodage en cours...' : 'Aperçu indisponible'}</span>`
-            }
-            <span class="status-badge status-${v.status}">${statusLabel}</span>
-            ${v.duration ? `<span class="duration-badge">${formatDuration(v.duration)}</span>` : ''}
-          </div>
-          <div class="card-body">
-            <h3 class="card-title">${v.title}</h3>
-            <div class="card-meta">
-              <span>${v.category || 'Autres'}</span>
-              ${v.resolution ? `<span>• ${v.resolution}</span>` : ''}
-              ${renditions ? `<span>• ABR: ${renditions}</span>` : ''}
-            </div>
-            ${v.description ? `<p class="card-desc">${v.description}</p>` : ''}
-            ${v.error_log ? `<p class="card-error">${v.error_log}</p>` : ''}
-          </div>
-        </article>
-      `;
-    })
-    .join('');
-
-  document.querySelectorAll('.thumb-wrap').forEach((el) => {
-    el.onclick = () => {
-      const vid = allVideos.find((item) => item.id === el.dataset.id);
-      if (vid && vid.status === 'published') openPlayer(vid);
-    };
-  });
+  const shelf = document.createElement('div');
+  shelf.innerHTML = `
+    <div class="shelf-header">
+      <h3 class="shelf-title">${activeCategory === 'all' ? 'Tout le catalogue' : activeCategory}</h3>
+      <span class="shelf-count">${filtered.length} programme${filtered.length > 1 ? 's' : ''}</span>
+    </div>
+    <div class="cards-grid"></div>
+  `;
+  const grid = shelf.querySelector('.cards-grid');
+  filtered.forEach((v) => grid.appendChild(createVideoCard(v)));
+  container.appendChild(shelf);
 }
 
-async function initShaka() {
-  shaka.polyfill.installAll();
-  if (!shaka.Player.isBrowserSupported()) {
-    alert('Votre navigateur ne supporte pas Shaka Player.');
-    return;
+function destroyStreamers() {
+  if (hlsInstance) {
+    hlsInstance.destroy();
+    hlsInstance = null;
   }
-  if (!shakaPlayer) {
-    shakaPlayer = new shaka.Player();
-    await shakaPlayer.attach(videoEl);
-    const ui = new shaka.ui.Overlay(shakaPlayer, videoContainer, videoEl);
-    ui.configure({
-      controlPanelElements: [
-        'play_pause', 'time_and_duration', 'spacer', 'mute', 'volume', 'quality', 'fullscreen', 'overflow_menu'
-      ],
-    });
+  if (dashInstance) {
+    dashInstance.reset();
+    dashInstance = null;
   }
+  const video = $('videoEl');
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
 }
 
-async function loadStream() {
-  if (!currentVideo || !shakaPlayer) return;
-  const proto = protocolSelect.value;
-  const url = proto === 'dash' ? currentVideo.dash_url : currentVideo.hls_url;
-  try {
-    await shakaPlayer.load(url);
-    playerStats.textContent = `Flux ${proto.toUpperCase()} chargé (${url})`;
-  } catch (err) {
-    playerStats.textContent = `Erreur de lecture : ${err.message || err.code}`;
-  }
-}
-
-async function openPlayer(video) {
-  currentVideo = video;
-  playerTitle.textContent = video.title;
-  playerMeta.textContent = `${video.category || ''} • Source ${video.resolution || '-'} (${video.codec || '-'})`;
-  playerDesc.textContent = video.description || '';
-  playerModal.classList.remove('hidden');
-
-  await initShaka();
-  await loadStream();
-
-  if (statsInterval) clearInterval(statsInterval);
-  statsInterval = setInterval(() => {
-    if (!shakaPlayer) return;
-    const stats = shakaPlayer.getStats();
-    const bwMbps = (stats.estimatedBandwidth / 1_000_000).toFixed(2);
-    playerStats.textContent = `Protocole: ${protocolSelect.value.toUpperCase()} | Résolution active: ${stats.width}x${stats.height} | Débit estimé: ${bwMbps} Mbps | Frames perdues: ${stats.droppedFrames}`;
-  }, 1500);
+function openPlayer(video) {
+  activeVideo = video;
+  $('playerTitle').textContent = video.title || 'Lecture';
+  $('playerBadge').textContent = video.category || 'Streaming HD';
+  $('playerDescription').textContent = video.description || '';
+  $('playerModal').hidden = false;
+  startStream(activeProtocol);
 }
 
 function closePlayer() {
-  playerModal.classList.add('hidden');
-  if (statsInterval) clearInterval(statsInterval);
-  if (shakaPlayer) shakaPlayer.unload();
-  videoEl.pause();
-  currentVideo = null;
+  destroyStreamers();
+  $('playerModal').hidden = true;
+  activeVideo = null;
 }
 
-protocolSelect.addEventListener('change', loadStream);
-document.getElementById('btn-close-player').onclick = closePlayer;
+function startStream(protocol) {
+  if (!activeVideo) return;
+  activeProtocol = protocol;
+  $('btnHls').classList.toggle('active', protocol === 'hls');
+  $('btnDash').classList.toggle('active', protocol === 'dash');
 
-function openUpload() {
-  uploadForm.reset();
-  uploadProgressWrap.classList.add('hidden');
-  submitUploadBtn.disabled = false;
-  uploadModal.classList.remove('hidden');
-}
+  destroyStreamers();
+  const video = $('videoEl');
+  const qSelect = $('qualitySelect');
+  qSelect.innerHTML = '<option value="-1">Qualité : Auto</option>';
 
-function closeUpload() {
-  uploadModal.classList.add('hidden');
-}
-
-document.getElementById('btn-open-upload').onclick = openUpload;
-document.getElementById('btn-empty-upload').onclick = openUpload;
-document.getElementById('btn-close-upload').onclick = closeUpload;
-document.getElementById('btn-cancel-upload').onclick = closeUpload;
-
-uploadForm.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const formData = new FormData(uploadForm);
-  const xhr = new XMLHttpRequest();
-
-  uploadProgressWrap.classList.remove('hidden');
-  submitUploadBtn.disabled = true;
-
-  xhr.upload.onprogress = (evt) => {
-    if (evt.lengthComputable) {
-      const pct = Math.round((evt.loaded / evt.total) * 100);
-      uploadProgressBar.style.width = `${pct}%`;
-      uploadProgressText.textContent = `Upload vers MinIO : ${pct} %`;
+  if (protocol === 'hls') {
+    const src = activeVideo.hls_url;
+    if (window.Hls && Hls.isSupported()) {
+      hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: false });
+      hlsInstance.loadSource(src);
+      hlsInstance.attachMedia(video);
+      hlsInstance.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+        data.levels.forEach((lvl, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = `${lvl.height}p (${Math.round(lvl.bitrate / 1000)} kbps)`;
+          qSelect.appendChild(opt);
+        });
+        $('streamStats').textContent = `HLS actif • ${data.levels.length} qualités`;
+        video.play().catch(() => {});
+      });
+      hlsInstance.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
+        const lvl = hlsInstance.levels[data.level];
+        if (lvl) $('streamStats').textContent = `HLS • ${lvl.height}p`;
+      });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = src;
+      $('streamStats').textContent = 'HLS natif Safari/iOS';
+      video.play().catch(() => {});
     }
-  };
-
-  xhr.onload = () => {
-    if (xhr.status >= 200 && xhr.status < 300) {
-      closeUpload();
-      fetchCatalog();
-    } else {
-      uploadProgressText.textContent = `Erreur (${xhr.status}) : ${xhr.responseText}`;
-      submitUploadBtn.disabled = false;
+  } else {
+    const src = activeVideo.dash_url;
+    if (window.dashjs) {
+      dashInstance = dashjs.MediaPlayer().create();
+      dashInstance.initialize(video, src, true);
+      $('streamStats').textContent = 'MPEG-DASH actif';
     }
-  };
+  }
+}
 
-  xhr.onerror = () => {
-    uploadProgressText.textContent = 'Erreur réseau pendant le transfert.';
-    submitUploadBtn.disabled = false;
-  };
+window.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.profile-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.profile-chip').forEach((c) => c.classList.remove('selected'));
+      chip.classList.add('selected');
+      $('usernameInput').value = chip.dataset.user;
+      $('passwordInput').focus();
+    });
+  });
 
-  xhr.open('POST', '/api/upload');
-  xhr.send(formData);
+  $('togglePwdBtn').addEventListener('click', () => {
+    const inp = $('passwordInput');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  });
+
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errBox = $('loginError');
+    const btn = $('loginSubmitBtn');
+    errBox.hidden = true;
+    btn.disabled = true;
+    btn.textContent = 'Connexion...';
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: $('usernameInput').value,
+          password: $('passwordInput').value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errBox.textContent = data.error || 'Échec de connexion.';
+        errBox.hidden = false;
+      } else {
+        showApp(data.user);
+        await loadCatalog();
+      }
+    } catch {
+      errBox.textContent = 'Impossible de joindre le serveur.';
+      errBox.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Accéder au catalogue';
+    }
+  });
+
+  $('logoutBtn').addEventListener('click', async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    closePlayer();
+    showLogin();
+  });
+
+  $('searchInput').addEventListener('input', (e) => {
+    searchQuery = e.target.value;
+    renderCatalog();
+  });
+
+  $('heroPlayBtn').addEventListener('click', () => {
+    if (featuredVideo) openPlayer(featuredVideo);
+  });
+
+  $('heroInfoBtn').addEventListener('click', () => {
+    if (featuredVideo) openPlayer(featuredVideo);
+  });
+
+  $('btnHls').addEventListener('click', () => startStream('hls'));
+  $('btnDash').addEventListener('click', () => startStream('dash'));
+  $('qualitySelect').addEventListener('change', (e) => {
+    const val = Number(e.target.value);
+    if (hlsInstance) hlsInstance.currentLevel = val;
+  });
+
+  $('closePlayerBtn').addEventListener('click', closePlayer);
+  $('closePlayerBackdrop').addEventListener('click', closePlayer);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('playerModal').hidden) closePlayer();
+  });
+
+  checkSession();
 });
-
-searchInput.addEventListener('input', renderCatalog);
-
-fetchCatalog();

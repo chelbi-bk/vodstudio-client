@@ -3,118 +3,144 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VOD Studio â€” Plateforme Open Source</title>
-  <link rel="stylesheet" href="https://ajax.googleapis.com/ajax/libs/shaka-player/4.11.2/controls.css" />
+  <title>VODStudio — Streaming Privé HD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
-<!-- CLIENT-MODE-GUARD-START -->
-<style>
-  header a, header button, #uploadModal { display: none !important; }
-</style>
-<script>
-  window.addEventListener('DOMContentLoaded', () => {
-    const badge = document.querySelector('header span');
-    if (badge) badge.textContent = 'Catalogue Streaming';
-  });
-</script>
-<!-- CLIENT-MODE-GUARD-END -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
+  <script src="https://cdn.dashjs.org/v4.7.4/dash.all.min.js" defer></script>
+  <script src="/app.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo-dot"></span>
-      <span>VOD<strong>Studio</strong></span>
-      <span class="badge-oss">Self-Hosted v1</span>
+  <!-- ÉCRAN DE CONNEXION CINÉMA -->
+  <section id="loginView" class="login-screen">
+    <div class="login-backdrop"></div>
+    <div class="login-topbar">
+      <div class="brand">
+        <span class="brand-mark">▶</span>
+        <span class="brand-name">VOD<strong>Studio</strong></span>
+      </div>
+      <span class="pill-badge">Accès Privé • 1080p</span>
     </div>
-    <nav class="nav-links">
-      <button id="btn-open-upload" class="btn-primary">+ Importer une vidéo</button>
-      <a href="http://localhost:8055" target="_blank" class="btn-ghost">Directus (MAM/CMS)</a>
-      <a href="http://localhost:8888" target="_blank" class="btn-ghost">SeaweedFS (Stockage)</a>
-    </nav>
-  </header>
 
-  <main class="container">
-    <section class="toolbar">
-      <input id="search-input" type="search" placeholder="Rechercher un titre, une catégorie..." />
-      <div id="category-filters" class="pills"></div>
-    </section>
+    <div class="login-card">
+      <h1>Bienvenue sur votre espace streaming</h1>
+      <p class="login-sub">Connectez-vous avec votre profil personnel pour accéder au catalogue HD.</p>
 
-    <section id="catalog-grid" class="grid"></section>
+      <div class="quick-profiles" aria-label="Sélection rapide de profil">
+        <button type="button" class="profile-chip" data-user="sadreddine">
+          <span class="avatar avatar-blue">S</span>
+          <span>Sadreddine</span>
+        </button>
+        <button type="button" class="profile-chip" data-user="soumaya">
+          <span class="avatar avatar-rose">S</span>
+          <span>Soumaya</span>
+        </button>
+      </div>
 
-    <div id="empty-state" class="empty-state hidden">
-      <h2>Votre catalogue VOD est vide</h2>
-      <p>Importez votre premiÃ¨re vidéo (.mp4, .mov, .mkv) pour lancer automatiquement le pipeline FFmpeg + Shaka Packager (HLS &amp; DASH).</p>
-      <button id="btn-empty-upload" class="btn-primary">Importer une vidéo</button>
+      <form id="loginForm" class="login-form" autocomplete="on">
+        <div class="field">
+          <label for="usernameInput">Identifiant</label>
+          <input id="usernameInput" name="username" type="text" placeholder="Ex: sadreddine" required />
+        </div>
+        <div class="field">
+          <label for="passwordInput">Mot de passe</label>
+          <div class="password-wrap">
+            <input id="passwordInput" name="password" type="password" placeholder="••••••••••••" required />
+            <button type="button" id="togglePwdBtn" class="eye-btn" aria-label="Afficher le mot de passe">👁</button>
+          </div>
+        </div>
+        <div id="loginError" class="login-error" hidden></div>
+        <button type="submit" id="loginSubmitBtn" class="btn-primary btn-full">Accéder au catalogue</button>
+      </form>
     </div>
-  </main>
+  </section>
 
-  <!-- Modal Lecteur vidéo (Shaka Player) -->
-  <div id="player-modal" class="modal hidden">
-    <div class="modal-content player-modal-content">
-      <div class="modal-header">
+  <!-- APPLICATION VOD CLIENT -->
+  <div id="appView" class="app-shell" hidden>
+    <header id="mainHeader" class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-mark">▶</span>
+          <span class="brand-name">VOD<strong>Studio</strong></span>
+        </div>
+        <nav class="nav-links" id="categoryNav">
+          <button class="nav-btn active" data-cat="all">Accueil</button>
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <div class="search-box">
+          <span class="search-icon">⌕</span>
+          <input id="searchInput" type="search" placeholder="Rechercher un titre, un artiste..." />
+        </div>
+        <div class="user-menu">
+          <span id="userAvatar" class="avatar avatar-blue">S</span>
+          <div class="user-meta">
+            <strong id="userNameLabel">Spectateur</strong>
+            <small id="userRoleLabel">Membre VIP</small>
+          </div>
+          <button id="logoutBtn" class="btn-ghost" title="Se déconnecter">Quitter</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- BANNIÈRE HERO -->
+      <section id="heroSection" class="hero">
+        <div id="heroBg" class="hero-bg"></div>
+        <div class="hero-gradient"></div>
+        <div class="hero-content">
+          <div class="hero-tags">
+            <span class="tag-live">● À L'AFFICHE</span>
+            <span id="heroCategory" class="tag-cat">Sélection</span>
+            <span id="heroDuration" class="tag-meta">HD</span>
+          </div>
+          <h2 id="heroTitle" class="hero-title">Chargement du catalogue...</h2>
+          <p id="heroDesc" class="hero-desc">Préparation de votre bibliothèque vidéo haute définition.</p>
+          <div class="hero-actions">
+            <button id="heroPlayBtn" class="btn-play">▶ Lecture</button>
+            <button id="heroInfoBtn" class="btn-secondary">ⓘ Détails</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RANGÉES DU CATALOGUE -->
+      <section id="catalogContainer" class="catalog"></section>
+    </main>
+  </div>
+
+  <!-- LECTEUR VIDÉO CINÉMA -->
+  <div id="playerModal" class="player-modal" hidden>
+    <div class="player-backdrop" id="closePlayerBackdrop"></div>
+    <div class="player-dialog">
+      <div class="player-header">
         <div>
-          <h2 id="player-title">Lecture</h2>
-          <p id="player-meta" class="muted"></p>
+          <span id="playerBadge" class="tag-cat">Streaming Adaptatif</span>
+          <h3 id="playerTitle">Lecture</h3>
         </div>
         <div class="player-controls-top">
-          <select id="protocol-select" title="Protocole de streaming">
-            <option value="hls">HLS (.m3u8)</option>
-            <option value="dash">MPEG-DASH (.mpd)</option>
+          <div class="protocol-switch" role="group" aria-label="Protocole vidéo">
+            <button type="button" id="btnHls" class="proto-btn active">HLS</button>
+            <button type="button" id="btnDash" class="proto-btn">DASH</button>
+          </div>
+          <select id="qualitySelect" class="quality-select" aria-label="Qualité vidéo">
+            <option value="-1">Qualité : Auto</option>
           </select>
-          <button id="btn-close-player" class="btn-close">&times;</button>
+          <button type="button" id="closePlayerBtn" class="close-btn" aria-label="Fermer">✕</button>
         </div>
       </div>
 
-      <div id="video-container" class="video-wrapper">
-        <video id="video-player" autoplay playsinline></video>
+      <div class="video-stage">
+        <video id="videoEl" controls playsinline autoplay></video>
       </div>
 
       <div class="player-footer">
-        <p id="player-description"></p>
-        <div id="player-stats" class="stats-bar">Initialisation du lecteur ABR...</div>
+        <p id="playerDescription" class="player-desc"></p>
+        <div id="streamStats" class="stream-stats">Flux prêt</div>
       </div>
     </div>
   </div>
-
-  <!-- Modal Ingest / Upload -->
-  <div id="upload-modal" class="modal hidden">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2>Importer un fichier Master</h2>
-        <button id="btn-close-upload" class="btn-close">&times;</button>
-      </div>
-
-      <form id="upload-form" class="upload-form">
-        <label>
-          Titre
-          <input type="text" name="title" required placeholder="Ex: Court-mÃ©trage 4K" />
-        </label>
-        <label>
-          catégorie
-          <input type="text" name="category" value="Documentaire" placeholder="Ex: Film, SÃ©rie, ConfÃ©rence" />
-        </label>
-        <label>
-          Description
-          <textarea name="description" rows="3" placeholder="Synopsis ou notes Ã©ditoriales..."></textarea>
-        </label>
-        <label class="file-drop">
-          Fichier vidéo source (MP4, MOV, MKV)
-          <input type="file" name="video" accept="video/*" required />
-        </label>
-
-        <div id="upload-progress-wrap" class="progress-wrap hidden">
-          <div id="upload-progress-bar" class="progress-bar"></div>
-          <span id="upload-progress-text">0 %</span>
-        </div>
-
-        <div class="form-actions">
-          <button type="button" id="btn-cancel-upload" class="btn-ghost">Annuler</button>
-          <button type="submit" id="btn-submit-upload" class="btn-primary">Lancer l'Ingest &amp; Transcodage</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <script src="https://ajax.googleapis.com/ajax/libs/shaka-player/4.11.2/shaka-player.ui.js"></script>
-  <script src="/app.js"></script>
 </body>
 </html>
