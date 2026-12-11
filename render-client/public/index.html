@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOD Studio â€” Plateforme Open Source</title>
+  <link rel="stylesheet" href="https://ajax.googleapis.com/ajax/libs/shaka-player/4.11.2/controls.css" />
+  <link rel="stylesheet" href="/styles.css" />
+<!-- CLIENT-MODE-GUARD-START -->
+<style>
+  header a, header button, #uploadModal { display: none !important; }
+</style>
+<script>
+  window.addEventListener('DOMContentLoaded', () => {
+    const badge = document.querySelector('header span');
+    if (badge) badge.textContent = 'Catalogue Streaming';
+  });
+</script>
+<!-- CLIENT-MODE-GUARD-END -->
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <span>VOD<strong>Studio</strong></span>
+      <span class="badge-oss">Self-Hosted v1</span>
+    </div>
+    <nav class="nav-links">
+      <button id="btn-open-upload" class="btn-primary">+ Importer une vidéo</button>
+      <a href="http://localhost:8055" target="_blank" class="btn-ghost">Directus (MAM/CMS)</a>
+      <a href="http://localhost:8888" target="_blank" class="btn-ghost">SeaweedFS (Stockage)</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="toolbar">
+      <input id="search-input" type="search" placeholder="Rechercher un titre, une catégorie..." />
+      <div id="category-filters" class="pills"></div>
+    </section>
+
+    <section id="catalog-grid" class="grid"></section>
+
+    <div id="empty-state" class="empty-state hidden">
+      <h2>Votre catalogue VOD est vide</h2>
+      <p>Importez votre premiÃ¨re vidéo (.mp4, .mov, .mkv) pour lancer automatiquement le pipeline FFmpeg + Shaka Packager (HLS &amp; DASH).</p>
+      <button id="btn-empty-upload" class="btn-primary">Importer une vidéo</button>
+    </div>
+  </main>
+
+  <!-- Modal Lecteur vidéo (Shaka Player) -->
+  <div id="player-modal" class="modal hidden">
+    <div class="modal-content player-modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 id="player-title">Lecture</h2>
+          <p id="player-meta" class="muted"></p>
+        </div>
+        <div class="player-controls-top">
+          <select id="protocol-select" title="Protocole de streaming">
+            <option value="hls">HLS (.m3u8)</option>
+            <option value="dash">MPEG-DASH (.mpd)</option>
+          </select>
+          <button id="btn-close-player" class="btn-close">&times;</button>
+        </div>
+      </div>
+
+      <div id="video-container" class="video-wrapper">
+        <video id="video-player" autoplay playsinline></video>
+      </div>
+
+      <div class="player-footer">
+        <p id="player-description"></p>
+        <div id="player-stats" class="stats-bar">Initialisation du lecteur ABR...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ingest / Upload -->
+  <div id="upload-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Importer un fichier Master</h2>
+        <button id="btn-close-upload" class="btn-close">&times;</button>
+      </div>
+
+      <form id="upload-form" class="upload-form">
+        <label>
+          Titre
+          <input type="text" name="title" required placeholder="Ex: Court-mÃ©trage 4K" />
+        </label>
+        <label>
+          catégorie
+          <input type="text" name="category" value="Documentaire" placeholder="Ex: Film, SÃ©rie, ConfÃ©rence" />
+        </label>
+        <label>
+          Description
+          <textarea name="description" rows="3" placeholder="Synopsis ou notes Ã©ditoriales..."></textarea>
+        </label>
+        <label class="file-drop">
+          Fichier vidéo source (MP4, MOV, MKV)
+          <input type="file" name="video" accept="video/*" required />
+        </label>
+
+        <div id="upload-progress-wrap" class="progress-wrap hidden">
+          <div id="upload-progress-bar" class="progress-bar"></div>
+          <span id="upload-progress-text">0 %</span>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="btn-cancel-upload" class="btn-ghost">Annuler</button>
+          <button type="submit" id="btn-submit-upload" class="btn-primary">Lancer l'Ingest &amp; Transcodage</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://ajax.googleapis.com/ajax/libs/shaka-player/4.11.2/shaka-player.ui.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
