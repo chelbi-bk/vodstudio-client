@@ -241,7 +241,7 @@ function setHero(video) {
     syncAllListIndicators();
     return;
   }
-  $('heroPlayBtn').textContent = isConnected() ? 'Regarder' : 'Se connecter pour regarder';
+  $('heroPlayBtn').textContent = isConnected() ? 'Regarder' : 'Regarder l’extrait (30s)';
   $('heroTitle').textContent = video.title || 'Programme';
   $('heroDesc').textContent = video.description || 'Programme disponible en streaming adaptatif HD.';
   $('heroCategory').textContent = video.category || 'Sélection Tunisie';
@@ -299,7 +299,7 @@ function createVideoCard(v) {
             ? 'Lecture HD'
             : isMystery
             ? 'Réservé aux membres'
-            : 'Avant-première'
+            : 'Extrait 30s'
         }</span>
         <button type="button" class="fav-mini-btn ${saved ? 'saved' : ''}" data-list-toggle-id="${v.id}">${
           !connected ? 'Débloquer' : saved ? '✓ Dans Ma Liste' : '+ Ma Liste'
@@ -473,6 +473,7 @@ function applySubtitleSelection(val) {
 }
 
 function destroyStreamers() {
+  detachPreviewGuards();
   if (progressTimer) {
     clearInterval(progressTimer);
     progressTimer = null;
@@ -491,25 +492,69 @@ function destroyStreamers() {
   video.load();
 }
 
+let previewGuardHandler = null;
+let previewSeekHandler = null;
+
+function detachPreviewGuards() {
+  const videoEl = $('videoEl');
+  if (previewGuardHandler) {
+    videoEl.removeEventListener('timeupdate', previewGuardHandler);
+    previewGuardHandler = null;
+  }
+  if (previewSeekHandler) {
+    videoEl.removeEventListener('seeking', previewSeekHandler);
+    previewSeekHandler = null;
+  }
+}
+
 function openPlayer(video) {
-  if (!isConnected()) {
-    promptLogin('Connectez-vous avec votre compte pour lancer la lecture vidéo.');
+  const isGuestPreview = Boolean(!isConnected() && video?.isPreview && (video.hls_url || video.dash_url));
+
+  if (!isConnected() && !isGuestPreview) {
+    promptLogin('Ce programme est réservé aux membres. Connectez-vous pour le débloquer.');
     return;
   }
   if (!video.hls_url && !video.dash_url) {
-    promptLogin('Session expirée : reconnectez-vous pour charger le flux vidéo.');
+    promptLogin('Connectez-vous pour charger le flux vidéo complet.');
     return;
   }
 
+  detachPreviewGuards();
   activeVideo = video;
+  const maxPreviewSec = isGuestPreview ? Number(video.previewLimit || 30) : 0;
+
   $('playerTitle').textContent = video.title || 'Lecture';
-  $('playerBadge').textContent = video.category || 'Sélection Tunisie';
+  $('playerBadge').textContent = isGuestPreview
+    ? `${video.category || 'Extrait'} • Aperçu ${maxPreviewSec}s`
+    : (video.category || 'Sélection Tunisie');
   $('playerDescription').textContent = video.description || '';
   syncAllListIndicators();
   $('playerModal').hidden = false;
   startStream(activeProtocol);
 
   const videoEl = $('videoEl');
+
+  if (isGuestPreview) {
+    videoEl.currentTime = 0;
+    previewSeekHandler = () => {
+      if (videoEl.currentTime > maxPreviewSec) {
+        videoEl.currentTime = maxPreviewSec;
+      }
+    };
+    previewGuardHandler = () => {
+      const remaining = Math.max(0, Math.ceil(maxPreviewSec - videoEl.currentTime));
+      $('streamStats').textContent = `Extrait gratuit • ${remaining}s restantes`;
+      if (videoEl.currentTime >= maxPreviewSec) {
+        videoEl.pause();
+        closePlayer();
+        promptLogin(`Fin de l’extrait de ${maxPreviewSec} secondes. Connectez-vous pour regarder la vidéo complète.`);
+      }
+    };
+    videoEl.addEventListener('seeking', previewSeekHandler);
+    videoEl.addEventListener('timeupdate', previewGuardHandler);
+    return;
+  }
+
   const prog = getVideoProgress(video.id);
   if (prog && prog.time > 5) {
     const seekOnce = () => {

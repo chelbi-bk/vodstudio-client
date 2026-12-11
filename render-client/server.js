@@ -238,7 +238,11 @@ const server = http.createServer(async (req, res) => {
             category: theme,
             duration: v.duration,
             thumbnail_url: v.thumbnail_url,
-            locked: true,
+            hls_url: v.hls_url,
+            dash_url: v.dash_url,
+            isPreview: true,
+            previewLimit: 30,
+            locked: false,
             mystery: false,
           };
         }
