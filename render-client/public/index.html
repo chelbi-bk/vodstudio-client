@@ -96,12 +96,13 @@
             <span class="tag-live">● À L'AFFICHE</span>
             <span id="heroCategory" class="tag-cat">Sélection</span>
             <span id="heroDuration" class="tag-meta">HD</span>
+            <span id="heroResumeBadge" class="tag-resume" hidden></span>
           </div>
           <h2 id="heroTitle" class="hero-title">Chargement du catalogue...</h2>
           <p id="heroDesc" class="hero-desc">Préparation de votre bibliothèque vidéo haute définition.</p>
           <div class="hero-actions">
             <button id="heroPlayBtn" class="btn-play">▶ Lecture</button>
-            <button id="heroInfoBtn" class="btn-secondary">ⓘ Détails</button>
+            <button id="heroFavBtn" class="btn-secondary">＋ Ma Liste</button>
           </div>
         </div>
       </section>
@@ -121,10 +122,18 @@
           <h3 id="playerTitle">Lecture</h3>
         </div>
         <div class="player-controls-top">
+          <button type="button" id="playerFavBtn" class="btn-secondary btn-compact">＋ Ma Liste</button>
           <div class="protocol-switch" role="group" aria-label="Protocole vidéo">
             <button type="button" id="btnHls" class="proto-btn active">HLS</button>
             <button type="button" id="btnDash" class="proto-btn">DASH</button>
           </div>
+          <select id="subtitleSelect" class="quality-select" aria-label="Sous-titres WebVTT">
+            <option value="off">Sous-titres : Désactivés</option>
+          </select>
+          <label class="btn-secondary btn-compact vtt-upload-label" title="Charger un fichier .vtt local">
+            CC (.vtt)
+            <input type="file" id="vttFileInput" accept=".vtt,text/vtt" hidden />
+          </label>
           <select id="qualitySelect" class="quality-select" aria-label="Qualité vidéo">
             <option value="-1">Qualité : Auto</option>
           </select>
@@ -133,7 +142,7 @@
       </div>
 
       <div class="video-stage">
-        <video id="videoEl" controls playsinline autoplay></video>
+        <video id="videoEl" controls playsinline autoplay crossorigin="anonymous"></video>
       </div>
 
       <div class="player-footer">

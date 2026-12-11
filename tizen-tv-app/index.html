@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>VODStudio Smart TV</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #080a0f;
+      color: #f4f6fb;
+      font-family: 'Inter', system-ui, sans-serif;
+      padding: 40px 56px;
+    }
+    .tv-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+    .tv-title { font-size: 2rem; font-weight: 800; }
+    .tv-title span { color: #e50914; }
+    .tv-hint { color: #94a3b8; font-size: 1rem; }
+    .tv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+    .tv-card {
+      background: #121726;
+      border: 3px solid transparent;
+      border-radius: 16px;
+      overflow: hidden;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .tv-card.focused {
+      transform: scale(1.04);
+      border-color: #ffffff;
+      box-shadow: 0 18px 40px rgba(229, 9, 20, 0.35);
+    }
+    .tv-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+    .tv-card-body { padding: 16px 18px; }
+    .tv-card-body h3 { font-size: 1.15rem; margin-bottom: 6px; }
+    .tv-card-body p { color: #94a3b8; font-size: 0.92rem; }
+    .tv-player {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      z-index: 50;
+    }
+    .tv-player.open { display: flex; }
+    .tv-player video { width: 100%; height: 86vh; }
+    .tv-player-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 32px;
+      background: #0d111a;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="tv-header">
+    <div class="tv-title">VOD<span>Studio</span> • Smart TV</div>
+    <div class="tv-hint">Télécommande : Flèches pour naviguer • Entrée / OK pour lire • Retour / Esc pour fermer</div>
+  </header>
+  <main id="tvGrid" class="tv-grid"></main>
+
+  <section id="tvPlayer" class="tv-player">
+    <video id="tvVideo" autoplay controls></video>
+    <div class="tv-player-bar">
+      <strong id="tvNowPlaying"></strong>
+      <span>Appuyez sur Retour / Esc pour revenir au catalogue</span>
+    </div>
+  </section>
+
+  <script>
+    const CATALOG_URL = 'https://sgpsitwjrlfdpmdnugal.supabase.co/storage/v1/object/public/vod-public/catalog.json';
+    let items = [];
+    let focusIdx = 0;
+    let hls = null;
+
+    function renderGrid() {
+      const grid = document.getElementById('tvGrid');
+      grid.innerHTML = '';
+      items.forEach((v, idx) => {
+        const el = document.createElement('div');
+        el.className = 'tv-card' + (idx === focusIdx ? ' focused' : '');
+        el.innerHTML = `<img src="${v.thumbnail_url || ''}" alt=""><div class="tv-card-body"><h3>${v.title}</h3><p>${v.category || 'HD'}</p></div>`;
+        el.onclick = () => { focusIdx = idx; renderGrid(); playSelected(); };
+        grid.appendChild(el);
+      });
+    }
+
+    function playSelected() {
+      const v = items[focusIdx];
+      if (!v) return;
+      const modal = document.getElementById('tvPlayer');
+      const video = document.getElementById('tvVideo');
+      document.getElementById('tvNowPlaying').textContent = v.title;
+      modal.classList.add('open');
+      if (hls) { hls.destroy(); hls = null; }
+      if (window.Hls && Hls.isSupported()) {
+        hls = new Hls();
+        hls.loadSource(v.hls_url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+      } else {
+        video.src = v.hls_url;
+        video.play().catch(() => {});
+      }
+    }
+
+    function closePlayer() {
+      const modal = document.getElementById('tvPlayer');
+      const video = document.getElementById('tvVideo');
+      modal.classList.remove('open');
+      video.pause();
+      if (hls) { hls.destroy(); hls = null; }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const isPlaying = document.getElementById('tvPlayer').classList.contains('open');
+      if (e.key === 'Escape' || e.keyCode === 10009) {
+        if (isPlaying) { e.preventDefault(); closePlayer(); }
+        return;
+      }
+      if (isPlaying) return;
+      if (e.key === 'ArrowRight' || e.keyCode === 39) focusIdx = Math.min(items.length - 1, focusIdx + 1);
+      if (e.key === 'ArrowLeft' || e.keyCode === 37) focusIdx = Math.max(0, focusIdx - 1);
+      if (e.key === 'ArrowDown' || e.keyCode === 40) focusIdx = Math.min(items.length - 1, focusIdx + 3);
+      if (e.key === 'ArrowUp' || e.keyCode === 38) focusIdx = Math.max(0, focusIdx - 3);
+      if (e.key === 'Enter' || e.keyCode === 13) playSelected();
+      renderGrid();
+    });
+
+    fetch(CATALOG_URL + '?t=' + Date.now())
+      .then((r) => r.json())
+      .then((data) => { items = Array.isArray(data) ? data : []; renderGrid(); });
+  </script>
+</body>
+</html>
