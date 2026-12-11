@@ -203,7 +203,7 @@ function createVideoCard(v) {
       <span class="quality-pill">1080p HD</span>
       <span class="duration-pill">${formatDuration(v.duration)}</span>
       <div class="thumb-overlay">
-        <div class="play-circle">▶</div>
+        <div class="play-circle">Lire</div>
       </div>
       ${pct > 0 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ''}
     </div>

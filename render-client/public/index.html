@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VODStudio — Streaming Privé HD</title>
+  <title>TN•VOD — Télévision Tunisienne à la Demande</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -13,20 +13,20 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <!-- ÉCRAN DE CONNEXION CINÉMA -->
+  <!-- ÉCRAN DE CONNEXION TV TUNISIENNE -->
   <section id="loginView" class="login-screen">
     <div class="login-backdrop"></div>
     <div class="login-topbar">
       <div class="brand">
-        <span class="brand-mark">▶</span>
-        <span class="brand-name">VOD<strong>Studio</strong></span>
+        <span class="brand-mark">TN</span>
+        <span class="brand-name">Télévision <strong>Tunisienne</strong> <small class="brand-sub">VOD</small></span>
       </div>
-      <span class="pill-badge">Accès Privé • 1080p</span>
+      <span class="pill-badge">تلفزة تونس • HD</span>
     </div>
 
     <div class="login-card">
-      <h1>Bienvenue sur votre espace streaming</h1>
-      <p class="login-sub">Connectez-vous avec votre profil personnel pour accéder au catalogue HD.</p>
+      <h1>Espace Télévision &amp; VOD Tunisie</h1>
+      <p class="login-sub">Accédez aux programmes, créations musicales et récits en streaming adaptatif haute définition.</p>
 
       <div class="quick-profiles" aria-label="Sélection rapide de profil">
         <button type="button" class="profile-chip" data-user="sadreddine">
@@ -48,11 +48,11 @@
           <label for="passwordInput">Mot de passe</label>
           <div class="password-wrap">
             <input id="passwordInput" name="password" type="password" placeholder="••••••••••••" required />
-            <button type="button" id="togglePwdBtn" class="eye-btn" aria-label="Afficher le mot de passe">👁</button>
+            <button type="button" id="togglePwdBtn" class="eye-btn" aria-label="Afficher le mot de passe">Voir</button>
           </div>
         </div>
         <div id="loginError" class="login-error" hidden></div>
-        <button type="submit" id="loginSubmitBtn" class="btn-primary btn-full">Accéder au catalogue</button>
+        <button type="submit" id="loginSubmitBtn" class="btn-primary btn-full">Entrer sur la chaîne VOD</button>
       </form>
     </div>
   </section>
@@ -62,8 +62,8 @@
     <header id="mainHeader" class="topbar">
       <div class="topbar-left">
         <div class="brand">
-          <span class="brand-mark">▶</span>
-          <span class="brand-name">VOD<strong>Studio</strong></span>
+          <span class="brand-mark">TN</span>
+          <span class="brand-name">Télévision <strong>Tunisienne</strong> <small class="brand-sub">VOD</small></span>
         </div>
         <nav class="nav-links" id="categoryNav">
           <button class="nav-btn active" data-cat="all">Accueil</button>
@@ -72,14 +72,13 @@
 
       <div class="topbar-right">
         <div class="search-box">
-          <span class="search-icon">⌕</span>
-          <input id="searchInput" type="search" placeholder="Rechercher un titre, un artiste..." />
+          <input id="searchInput" type="search" placeholder="Rechercher un programme..." />
         </div>
         <div class="user-menu">
           <span id="userAvatar" class="avatar avatar-blue">S</span>
           <div class="user-meta">
             <strong id="userNameLabel">Spectateur</strong>
-            <small id="userRoleLabel">Membre VIP</small>
+            <small id="userRoleLabel">Abonné TN•VOD</small>
           </div>
           <button id="logoutBtn" class="btn-ghost" title="Se déconnecter">Quitter</button>
         </div>
@@ -93,16 +92,16 @@
         <div class="hero-gradient"></div>
         <div class="hero-content">
           <div class="hero-tags">
-            <span class="tag-live">● À L'AFFICHE</span>
+            <span class="tag-live">TN • À L'ANTENNE VOD</span>
             <span id="heroCategory" class="tag-cat">Sélection</span>
             <span id="heroDuration" class="tag-meta">HD</span>
             <span id="heroResumeBadge" class="tag-resume" hidden></span>
           </div>
-          <h2 id="heroTitle" class="hero-title">Chargement du catalogue...</h2>
-          <p id="heroDesc" class="hero-desc">Préparation de votre bibliothèque vidéo haute définition.</p>
+          <h2 id="heroTitle" class="hero-title">Chargement de la grille VOD...</h2>
+          <p id="heroDesc" class="hero-desc">Préparation des programmes de la Télévision Tunisienne en haute définition.</p>
           <div class="hero-actions">
-            <button id="heroPlayBtn" class="btn-play">▶ Lecture</button>
-            <button id="heroFavBtn" class="btn-secondary">＋ Ma Liste</button>
+            <button id="heroPlayBtn" class="btn-play">Regarder le programme</button>
+            <button id="heroFavBtn" class="btn-secondary">+ Ma Liste</button>
           </div>
         </div>
       </section>
@@ -112,17 +111,17 @@
     </main>
   </div>
 
-  <!-- LECTEUR VIDÉO CINÉMA -->
+  <!-- LECTEUR VIDÉO -->
   <div id="playerModal" class="player-modal" hidden>
     <div class="player-backdrop" id="closePlayerBackdrop"></div>
     <div class="player-dialog">
       <div class="player-header">
         <div>
-          <span id="playerBadge" class="tag-cat">Streaming Adaptatif</span>
+          <span id="playerBadge" class="tag-cat">TN•VOD Diffusion</span>
           <h3 id="playerTitle">Lecture</h3>
         </div>
         <div class="player-controls-top">
-          <button type="button" id="playerFavBtn" class="btn-secondary btn-compact">＋ Ma Liste</button>
+          <button type="button" id="playerFavBtn" class="btn-secondary btn-compact">+ Ma Liste</button>
           <div class="protocol-switch" role="group" aria-label="Protocole vidéo">
             <button type="button" id="btnHls" class="proto-btn active">HLS</button>
             <button type="button" id="btnDash" class="proto-btn">DASH</button>
@@ -137,7 +136,7 @@
           <select id="qualitySelect" class="quality-select" aria-label="Qualité vidéo">
             <option value="-1">Qualité : Auto</option>
           </select>
-          <button type="button" id="closePlayerBtn" class="close-btn" aria-label="Fermer">✕</button>
+          <button type="button" id="closePlayerBtn" class="close-btn" aria-label="Fermer">X</button>
         </div>
       </div>
 
