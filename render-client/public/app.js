@@ -587,7 +587,7 @@ function closePlayer() {
 }
 
 function startStream(protocol) {
-  if (!activeVideo || !isConnected()) return;
+  if (!activeVideo) return;
   activeProtocol = protocol;
   $('btnHls').classList.toggle('active', protocol === 'hls');
   $('btnDash').classList.toggle('active', protocol === 'dash');
@@ -647,10 +647,12 @@ function startStream(protocol) {
     }
   } else {
     const src = activeVideo.dash_url;
-    if (window.dashjs) {
+    if (window.dashjs && src) {
       dashInstance = dashjs.MediaPlayer().create();
       dashInstance.initialize(video, src, true);
       $('streamStats').textContent = 'MPEG-DASH actif';
+    } else {
+      $('streamStats').textContent = 'Aucun flux DASH disponible';
     }
   }
 }
