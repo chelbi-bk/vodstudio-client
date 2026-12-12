@@ -3,136 +3,128 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TN•VOD — Télévision Tunisienne à la Demande</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title data-i18n="page_title">Atelier Flux - Espace Vidéo</title>
+  <link rel="stylesheet" href="https://ajax.googleapis.com/ajax/libs/shaka-player/4.11.2/controls.css" />
   <link rel="stylesheet" href="/styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
-  <script src="https://cdn.dashjs.org/v4.7.4/dash.all.min.js" defer></script>
-  <script src="/app.js" defer></script>
 </head>
-<body class="mode-guest">
-  <div id="appView" class="app-shell">
-    <header id="mainHeader" class="topbar">
-      <div class="topbar-left">
-        <div class="brand">
-          <span class="brand-mark">TN</span>
-          <span class="brand-name">Télévision <strong>Tunisienne</strong> <small class="brand-sub">VOD</small></span>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#accueil" id="logo-home" class="brand-link" data-i18n-title="home_title" title="Retour à l'accueil">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Atelier<strong>Flux</strong></span>
+      </a>
+
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="main-nav" data-i18n-aria="menu_label" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav id="main-nav" class="main-nav">
+        <div id="lang-switcher" class="lang-switcher" role="group" data-i18n-aria="lang_label" aria-label="Langue">
+          <button type="button" class="lang-btn active" data-lang="fr">FR</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="es">ES</button>
+          <button type="button" class="lang-btn" data-lang="it">IT</button>
         </div>
-        <nav class="nav-links" id="categoryNav" aria-label="Thèmes">
-          <button class="nav-btn active" data-cat="all">Tous les thèmes</button>
-        </nav>
+
+        <button type="button" id="btn-open-upload" class="btn-accent" data-i18n="btn_import">+ Importer</button>
+        <a href="http://localhost:8055" target="_blank" rel="noopener" class="nav-link" data-i18n="nav_cms">Catalogue</a>
+        <a href="http://localhost:8888" target="_blank" rel="noopener" class="nav-link" data-i18n="nav_storage">Archives</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="accueil" class="page-wrap">
+    <section class="welcome-card">
+      <p class="welcome-kicker" data-i18n="welcome_kicker">Espace éditorial &amp; diffusion</p>
+      <h1 class="welcome-title" data-i18n="welcome_title">Un espace calme pour explorer vos œuvres</h1>
+      <p class="welcome-text" data-i18n="welcome_text">Parcourez les titres à votre rythme ou filtrez par thème sans surcharge visuelle.</p>
+
+      <div class="search-row">
+        <input id="search-input" type="search" data-i18n-placeholder="search_placeholder" placeholder="Rechercher un titre ou un thème..." />
+        <button type="button" id="btn-reset-filters" class="btn-soft hidden" data-i18n="btn_reset">Réinitialiser</button>
       </div>
 
-      <div class="topbar-right">
-        <div class="search-box">
-          <input id="searchInput" type="search" placeholder="Rechercher un programme..." />
+      <div id="category-filters" class="theme-list" role="tablist"></div>
+    </section>
+
+    <section id="catalog-grid" class="media-grid"></section>
+
+    <div id="empty-state" class="empty-card hidden">
+      <h2 data-i18n="empty_title">Aucune œuvre à afficher pour le moment</h2>
+      <p data-i18n="empty_desc">Ajoutez un fichier vidéo source pour préparer automatiquement les flux de lecture.</p>
+      <button type="button" id="btn-empty-upload" class="btn-accent" data-i18n="btn_import">+ Importer</button>
+    </div>
+  </main>
+
+  <!-- Modal Lecteur -->
+  <div id="player-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-box-wide">
+      <div class="modal-top">
+        <div>
+          <h2 id="player-title" data-i18n="player_title">Lecture</h2>
+          <p id="player-meta" class="meta-line"></p>
         </div>
-        <button id="headerListBtn" type="button" class="list-counter-btn">
-          Ma Liste (<span id="headerListCount">0</span>)
-        </button>
-        <div class="account-box">
-          <span id="sessionStatusBadge" class="session-pill guest">Aperçu</span>
-          <button id="openLoginBtn" type="button" class="auth-btn auth-btn-login">Se connecter</button>
-          <button id="logoutBtn" type="button" class="auth-btn auth-btn-logout" hidden>Se déconnecter</button>
+        <div class="player-actions">
+          <select id="protocol-select" data-i18n-title="protocol_title" title="Flux">
+            <option value="hls">HLS (.m3u8)</option>
+            <option value="dash">DASH (.mpd)</option>
+          </select>
+          <button type="button" id="btn-close-player" class="btn-icon" aria-label="Fermer">&times;</button>
         </div>
       </div>
-    </header>
 
-    <main>
-      <section id="heroSection" class="hero">
-        <div id="heroBg" class="hero-bg"></div>
-        <div class="hero-gradient"></div>
-        <div class="hero-content">
-          <div class="hero-tags">
-            <span class="tag-live">TN • GRILLE VOD</span>
-            <span id="heroCategory" class="tag-cat">Thème</span>
-            <span id="heroDuration" class="tag-meta">HD</span>
-            <span id="heroResumeBadge" class="tag-resume" hidden></span>
-          </div>
-          <h1 id="heroTitle" class="hero-title">Chargement de la grille VOD...</h1>
-          <p id="heroDesc" class="hero-desc">Préparation des programmes de la Télévision Tunisienne.</p>
-          <div class="hero-actions">
-            <button id="heroPlayBtn" type="button" class="btn-play">Regarder</button>
-            <button id="heroFavBtn" type="button" class="btn-secondary">+ Ma Liste</button>
-          </div>
-        </div>
-      </section>
+      <div id="video-container" class="stage-box">
+        <video id="video-player" autoplay playsinline></video>
+      </div>
 
-      <section id="catalogContainer" class="catalog"></section>
-    </main>
+      <div class="modal-bottom">
+        <p id="player-description" class="desc-line"></p>
+        <div id="player-stats" class="diag-line" data-i18n="player_init">Préparation du flux...</div>
+      </div>
+    </div>
   </div>
 
-  <!-- MODALE CONNEXION CLIENT -->
-  <div id="loginModal" class="player-modal" hidden>
-    <div class="player-backdrop" id="closeLoginBackdrop"></div>
-    <div class="login-modal-card">
-      <div class="login-modal-head">
-        <div class="brand">
-          <span class="brand-mark">TN</span>
-          <span class="brand-name">Connexion <strong>TN•VOD</strong></span>
-        </div>
-        <button type="button" id="closeLoginBtn" class="close-btn" aria-label="Fermer">X</button>
+  <!-- Modal Import -->
+  <div id="upload-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h2 data-i18n="upload_title">Ajouter une vidéo</h2>
+        <button type="button" id="btn-close-upload" class="btn-icon" aria-label="Fermer">&times;</button>
       </div>
-      <p id="loginContextMsg" class="login-sub">Saisissez vos identifiants pour accéder à la lecture HD, à Ma Liste et à la reprise automatique.</p>
 
-      <form id="loginForm" class="login-form" autocomplete="on">
-        <div class="field">
-          <label for="usernameInput">Identifiant</label>
-          <input id="usernameInput" name="username" type="text" placeholder="Identifiant" required />
+      <form id="upload-form" class="studio-form">
+        <label>
+          <span data-i18n="label_title">Titre</span>
+          <input type="text" name="title" required data-i18n-placeholder="ph_title" placeholder="Ex: Carnet de voyage" />
+        </label>
+        <label>
+          <span data-i18n="label_category">Thème</span>
+          <input type="text" name="category" value="Documentaire" data-i18n-placeholder="ph_category" placeholder="Ex: Création, Récit, Terrain" />
+        </label>
+        <label>
+          <span data-i18n="label_description">Note</span>
+          <textarea name="description" rows="3" data-i18n-placeholder="ph_description" placeholder="Présentation courte de l'œuvre..."></textarea>
+        </label>
+        <label class="drop-zone">
+          <span data-i18n="label_file">Fichier vidéo (MP4, MOV, MKV)</span>
+          <input type="file" name="video" accept="video/*" required />
+        </label>
+
+        <div id="upload-progress-wrap" class="progress-box hidden">
+          <div id="upload-progress-bar" class="progress-fill"></div>
+          <span id="upload-progress-text">0 %</span>
         </div>
-        <div class="field">
-          <label for="passwordInput">Mot de passe</label>
-          <div class="password-wrap">
-            <input id="passwordInput" name="password" type="password" placeholder="Mot de passe" required />
-            <button type="button" id="togglePwdBtn" class="eye-btn">Voir</button>
-          </div>
+
+        <div class="form-end">
+          <button type="button" id="btn-cancel-upload" class="btn-soft" data-i18n="btn_cancel">Annuler</button>
+          <button type="submit" id="btn-submit-upload" class="btn-accent" data-i18n="btn_submit">Lancer l'envoi</button>
         </div>
-        <div id="loginError" class="login-error" hidden></div>
-        <button type="submit" id="loginSubmitBtn" class="btn-play btn-full">Se connecter</button>
       </form>
     </div>
   </div>
 
-  <!-- LECTEUR VIDÉO -->
-  <div id="playerModal" class="player-modal" hidden>
-    <div class="player-backdrop" id="closePlayerBackdrop"></div>
-    <div class="player-dialog">
-      <div class="player-header">
-        <div>
-          <span id="playerBadge" class="tag-cat">Thème</span>
-          <h2 id="playerTitle">Lecture</h2>
-        </div>
-        <div class="player-controls-top">
-          <button type="button" id="playerFavBtn" class="btn-secondary btn-compact">+ Ma Liste</button>
-          <div class="protocol-switch" role="group" aria-label="Protocole vidéo">
-            <button type="button" id="btnHls" class="proto-btn active">HLS</button>
-            <button type="button" id="btnDash" class="proto-btn">DASH</button>
-          </div>
-          <select id="subtitleSelect" class="quality-select" aria-label="Sous-titres WebVTT">
-            <option value="off">Sous-titres : Désactivés</option>
-          </select>
-          <label class="btn-secondary btn-compact vtt-upload-label" title="Charger un fichier .vtt local">
-            CC (.vtt)
-            <input type="file" id="vttFileInput" accept=".vtt,text/vtt" hidden />
-          </label>
-          <select id="qualitySelect" class="quality-select" aria-label="Qualité vidéo">
-            <option value="-1">Qualité : Auto</option>
-          </select>
-          <button type="button" id="closePlayerBtn" class="close-btn" aria-label="Fermer">X</button>
-        </div>
-      </div>
-
-      <div class="video-stage">
-        <video id="videoEl" controls playsinline autoplay crossorigin="anonymous"></video>
-      </div>
-
-      <div class="player-footer">
-        <p id="playerDescription" class="player-desc"></p>
-        <div id="streamStats" class="stream-stats">Flux prêt</div>
-      </div>
-    </div>
-  </div>
+  <script src="https://ajax.googleapis.com/ajax/libs/shaka-player/4.11.2/shaka-player.ui.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>
