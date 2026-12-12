@@ -8,8 +8,6 @@ const I18N = {
     all_themes: "Tous les thèmes",
     search_placeholder: "Rechercher un programme...",
     my_list: "Ma Liste",
-    nav_cms: "Catalogue",
-    nav_archives: "Archives",
     badge_guest: "Aperçu",
     badge_member: "Connecté",
     tag_grille: "TN • GRILLE VOD",
@@ -25,6 +23,9 @@ const I18N = {
     btn_unlock: "Débloquer",
     btn_login: "Se connecter",
     btn_logout: "Se déconnecter",
+    btn_minimize: "Réduire en mini-lecteur",
+    btn_restore: "Agrandir le lecteur",
+    btn_close: "Fermer",
     login_prefix: "Connexion",
     login_default_msg: "Connectez-vous pour accéder à la lecture HD, à Ma Liste et à la reprise automatique.",
     login_list_msg: "Connectez-vous pour enregistrer des programmes dans Ma Liste.",
@@ -72,8 +73,6 @@ const I18N = {
     all_themes: "All topics",
     search_placeholder: "Search a program...",
     my_list: "My List",
-    nav_cms: "Catalog",
-    nav_archives: "Archives",
     badge_guest: "Preview",
     badge_member: "Signed in",
     tag_grille: "TN • VOD LINEUP",
@@ -89,6 +88,9 @@ const I18N = {
     btn_unlock: "Unlock",
     btn_login: "Sign in",
     btn_logout: "Sign out",
+    btn_minimize: "Minimize to mini-player",
+    btn_restore: "Expand player",
+    btn_close: "Close",
     login_prefix: "Sign in to",
     login_default_msg: "Sign in to access HD playback, My List and automatic resume.",
     login_list_msg: "Sign in to save programs to My List.",
@@ -136,8 +138,6 @@ const I18N = {
     all_themes: "Todos los temas",
     search_placeholder: "Buscar un programa...",
     my_list: "Mi Lista",
-    nav_cms: "Catálogo",
-    nav_archives: "Archivos",
     badge_guest: "Vista previa",
     badge_member: "Conectado",
     tag_grille: "TN • CARTELERA VOD",
@@ -153,6 +153,9 @@ const I18N = {
     btn_unlock: "Desbloquear",
     btn_login: "Iniciar sesión",
     btn_logout: "Cerrar sesión",
+    btn_minimize: "Minimizar reproductor",
+    btn_restore: "Ampliar reproductor",
+    btn_close: "Cerrar",
     login_prefix: "Iniciar sesión en",
     login_default_msg: "Inicia sesión para acceder a reproducción HD, Mi Lista y reanudación automática.",
     login_list_msg: "Inicia sesión para guardar programas en Mi Lista.",
@@ -200,8 +203,6 @@ const I18N = {
     all_themes: "Tutti i temi",
     search_placeholder: "Cerca un programma...",
     my_list: "La Mia Lista",
-    nav_cms: "Catalogo",
-    nav_archives: "Archivi",
     badge_guest: "Anteprima",
     badge_member: "Connesso",
     tag_grille: "TN • PALINSESTO VOD",
@@ -217,6 +218,9 @@ const I18N = {
     btn_unlock: "Sblocca",
     btn_login: "Accedi",
     btn_logout: "Esci",
+    btn_minimize: "Riduci a mini-lettore",
+    btn_restore: "Espandi lettore",
+    btn_close: "Chiudi",
     login_prefix: "Accesso a",
     login_default_msg: "Accedi per riproduzione HD, La Mia Lista e ripresa automatica.",
     login_list_msg: "Accedi per salvare programmi nella Mia Lista.",
@@ -852,6 +856,16 @@ function startStream(protocol) {
   }, 1500);
 }
 
+function setPlayerMinimized(minimized) {
+  const modal = $("playerModal");
+  const minBtn = $("minimizePlayerBtn");
+  if (!modal || !minBtn) return;
+  modal.classList.toggle("is-minimized", minimized);
+  minBtn.textContent = minimized ? "▢" : "─";
+  minBtn.title = minimized ? t("btn_restore") : t("btn_minimize");
+  minBtn.setAttribute("aria-label", minBtn.title);
+}
+
 function openPlayer(video) {
   if (!video) return;
   const isGuestPreview = Boolean(!isConnected() && video.isPreview && (video.hls_url || video.dash_url));
@@ -866,6 +880,7 @@ function openPlayer(video) {
   }
 
   activeVideo = video;
+  setPlayerMinimized(false);
   $("playerBadge").textContent = video.category || t("default_theme");
   $("playerTitle").textContent = video.title || t("player_title");
   $("playerDescription").textContent = video.description || "";
@@ -899,6 +914,7 @@ function closePlayer() {
   }
   stopPlaybackCleanup();
   clearSubtitles();
+  setPlayerMinimized(false);
   const videoEl = $("videoEl");
   if (videoEl) {
     videoEl.pause();
@@ -1002,6 +1018,10 @@ window.addEventListener("DOMContentLoaded", async () => {
     await loadCatalog();
   });
 
+  $("minimizePlayerBtn")?.addEventListener("click", () => {
+    const isMin = $("playerModal")?.classList.contains("is-minimized");
+    setPlayerMinimized(!isMin);
+  });
   $("closePlayerBtn")?.addEventListener("click", closePlayer);
   $("closePlayerBackdrop")?.addEventListener("click", closePlayer);
   $("heroFavBtn")?.addEventListener("click", () => {
