@@ -1,142 +1,352 @@
 const I18N = {
   fr: {
-    page_title: "Atelier Flux - Espace Vidéo",
+    page_title: "TN•VOD — Télévision Tunisienne à la Demande",
     home_title: "Retour à l'accueil",
     menu_label: "Ouvrir le menu",
+    themes_label: "Thèmes",
     lang_label: "Choix de la langue",
-    btn_import: "+ Importer",
+    all_themes: "Tous les thèmes",
+    search_placeholder: "Rechercher un programme...",
+    my_list: "Ma Liste",
     nav_cms: "Catalogue",
-    nav_storage: "Archives",
-    welcome_kicker: "Espace éditorial & diffusion",
-    welcome_title: "Un espace calme pour explorer vos œuvres",
-    welcome_text: "Parcourez les titres à votre rythme ou filtrez par thème sans surcharge visuelle.",
-    search_placeholder: "Rechercher un titre ou un thème...",
-    btn_reset: "Réinitialiser",
-    all_themes: "Tout",
-    other_theme: "Sélection",
-    empty_title: "Aucune œuvre à afficher pour le moment",
-    empty_desc: "Ajoutez un fichier vidéo source pour préparer automatiquement les flux de lecture.",
+    nav_archives: "Archives",
+    badge_guest: "Aperçu",
+    badge_member: "Connecté",
+    tag_grille: "TN • GRILLE VOD",
+    default_theme: "Thème",
+    default_selection: "Sélection Tunisie",
+    hero_loading: "Chargement de la grille VOD...",
+    hero_sub: "Sélection éditoriale apaisée des programmes de la Télévision Tunisienne.",
+    btn_watch: "Regarder",
+    btn_resume_prefix: "Reprendre",
+    btn_add_list: "+ Ma Liste",
+    btn_in_list: "✓ Dans Ma Liste",
+    btn_login_list: "+ Ma Liste (Connexion)",
+    btn_unlock: "Débloquer",
+    btn_login: "Se connecter",
+    btn_logout: "Se déconnecter",
+    login_prefix: "Connexion",
+    login_default_msg: "Connectez-vous pour accéder à la lecture HD, à Ma Liste et à la reprise automatique.",
+    login_list_msg: "Connectez-vous pour enregistrer des programmes dans Ma Liste.",
+    login_mylist_msg: "Connectez-vous pour consulter votre liste personnelle.",
+    login_catalog_msg: "Connectez-vous pour révéler tout le catalogue et gérer Ma Liste.",
+    login_unlock_msg: "Connectez-vous pour débloquer l'intégralité des programmes TN•VOD.",
+    login_member_only_msg: "Ce programme est réservé aux membres. Connectez-vous pour le débloquer.",
+    login_stream_msg: "Connectez-vous pour charger le flux vidéo complet.",
+    label_username: "Identifiant",
+    ph_username: "Identifiant",
+    label_password: "Mot de passe",
+    ph_password: "Mot de passe",
+    btn_show: "Voir",
+    btn_hide: "Masquer",
+    btn_login_submit: "Se connecter",
+    login_invalid: "Identifiants invalides",
+    login_network_err: "Erreur réseau lors de la connexion",
     player_title: "Lecture",
-    protocol_title: "Flux",
-    player_init: "Préparation du flux...",
-    upload_title: "Ajouter une vidéo",
-    label_title: "Titre",
-    ph_title: "Ex: Carnet de voyage",
-    label_category: "Thème",
-    ph_category: "Ex: Création, Récit, Terrain",
-    label_description: "Note",
-    ph_description: "Présentation courte de l'œuvre...",
-    label_file: "Fichier vidéo (MP4, MOV, MKV)",
-    btn_cancel: "Annuler",
-    btn_submit: "Lancer l'envoi"
+    protocol_group_label: "Protocole vidéo",
+    subtitles_label: "Sous-titres WebVTT",
+    subtitles_off: "Sous-titres : Désactivés",
+    vtt_local_title: "Charger un fichier .vtt local",
+    vtt_btn: "CC (.vtt)",
+    vtt_local_label: "Fichier .vtt local",
+    vtt_local_opt: "CC : Fichier .vtt local",
+    quality_label: "Qualité vidéo",
+    quality_auto: "Qualité : Auto",
+    stream_ready: "Flux prêt",
+    pill_member_hd: "TN•HD",
+    pill_exclusive: "EXCLUSIF",
+    pill_preview: "EXTRAIT",
+    shelf_resume: "Reprendre la lecture",
+    shelf_mylist: "Ma Liste",
+    empty_mylist: "Votre liste est vide. Cliquez sur <strong>+ Ma Liste</strong> sur un programme pour l'ajouter ici.",
+    empty_search: "Aucun programme ne correspond à votre recherche.",
+    wall_text: "Mode aperçu actif : extraits disponibles par thème. Connectez-vous pour accéder à l'ensemble du catalogue.",
+    wall_cta: "Se connecter pour tout débloquer"
   },
   en: {
-    page_title: "Atelier Flux - Video Space",
+    page_title: "TN•VOD — Tunisian Television On Demand",
     home_title: "Back to home",
     menu_label: "Toggle menu",
+    themes_label: "Topics",
     lang_label: "Language selector",
-    btn_import: "+ Import",
+    all_themes: "All topics",
+    search_placeholder: "Search a program...",
+    my_list: "My List",
     nav_cms: "Catalog",
-    nav_storage: "Archives",
-    welcome_kicker: "Editorial & playback space",
-    welcome_title: "A calm space to explore your works",
-    welcome_text: "Browse titles at your own pace or filter by topic without visual clutter.",
-    search_placeholder: "Search a title or topic...",
-    btn_reset: "Reset",
-    all_themes: "All",
-    other_theme: "Selection",
-    empty_title: "No works to display yet",
-    empty_desc: "Add a source video file to automatically prepare playback streams.",
+    nav_archives: "Archives",
+    badge_guest: "Preview",
+    badge_member: "Signed in",
+    tag_grille: "TN • VOD LINEUP",
+    default_theme: "Topic",
+    default_selection: "Tunisia Selection",
+    hero_loading: "Loading VOD lineup...",
+    hero_sub: "Calm editorial selection of Tunisian Television programs.",
+    btn_watch: "Watch",
+    btn_resume_prefix: "Resume",
+    btn_add_list: "+ My List",
+    btn_in_list: "✓ In My List",
+    btn_login_list: "+ My List (Sign in)",
+    btn_unlock: "Unlock",
+    btn_login: "Sign in",
+    btn_logout: "Sign out",
+    login_prefix: "Sign in to",
+    login_default_msg: "Sign in to access HD playback, My List and automatic resume.",
+    login_list_msg: "Sign in to save programs to My List.",
+    login_mylist_msg: "Sign in to view your personal list.",
+    login_catalog_msg: "Sign in to reveal the full catalog and manage My List.",
+    login_unlock_msg: "Sign in to unlock all TN•VOD programs.",
+    login_member_only_msg: "This program is for members. Sign in to unlock it.",
+    login_stream_msg: "Sign in to load the full video stream.",
+    label_username: "Username",
+    ph_username: "Username",
+    label_password: "Password",
+    ph_password: "Password",
+    btn_show: "Show",
+    btn_hide: "Hide",
+    btn_login_submit: "Sign in",
+    login_invalid: "Invalid credentials",
+    login_network_err: "Network error during sign in",
     player_title: "Playback",
-    protocol_title: "Stream",
-    player_init: "Preparing stream...",
-    upload_title: "Add a video",
-    label_title: "Title",
-    ph_title: "Ex: Field notebook",
-    label_category: "Topic",
-    ph_category: "Ex: Creation, Story, Field",
-    label_description: "Note",
-    ph_description: "Short note about the work...",
-    label_file: "Video file (MP4, MOV, MKV)",
-    btn_cancel: "Cancel",
-    btn_submit: "Start upload"
+    protocol_group_label: "Video protocol",
+    subtitles_label: "WebVTT subtitles",
+    subtitles_off: "Subtitles: Off",
+    vtt_local_title: "Load a local .vtt file",
+    vtt_btn: "CC (.vtt)",
+    vtt_local_label: "Local .vtt file",
+    vtt_local_opt: "CC: Local .vtt file",
+    quality_label: "Video quality",
+    quality_auto: "Quality: Auto",
+    stream_ready: "Stream ready",
+    pill_member_hd: "TN•HD",
+    pill_exclusive: "EXCLUSIVE",
+    pill_preview: "PREVIEW",
+    shelf_resume: "Continue watching",
+    shelf_mylist: "My List",
+    empty_mylist: "Your list is empty. Click <strong>+ My List</strong> on a program to add it here.",
+    empty_search: "No program matches your search.",
+    wall_text: "Preview mode active: short excerpts available per topic. Sign in to access the full catalog.",
+    wall_cta: "Sign in to unlock everything"
   },
   es: {
-    page_title: "Atelier Flux - Espacio de Vídeo",
+    page_title: "TN•VOD — Televisión Tunecina a la Carta",
     home_title: "Volver al inicio",
     menu_label: "Abrir menú",
+    themes_label: "Temas",
     lang_label: "Selector de idioma",
-    btn_import: "+ Importar",
+    all_themes: "Todos los temas",
+    search_placeholder: "Buscar un programa...",
+    my_list: "Mi Lista",
     nav_cms: "Catálogo",
-    nav_storage: "Archivos",
-    welcome_kicker: "Espacio editorial y reproducción",
-    welcome_title: "Un espacio sereno para explorar tus obras",
-    welcome_text: "Recorre los títulos a tu ritmo o filtra por tema sin saturación visual.",
-    search_placeholder: "Buscar un título o tema...",
-    btn_reset: "Restablecer",
-    all_themes: "Todo",
-    other_theme: "Selección",
-    empty_title: "No hay obras para mostrar todavía",
-    empty_desc: "Añade un archivo de vídeo original para preparar los flujos de reproducción.",
+    nav_archives: "Archivos",
+    badge_guest: "Vista previa",
+    badge_member: "Conectado",
+    tag_grille: "TN • CARTELERA VOD",
+    default_theme: "Tema",
+    default_selection: "Selección Túnez",
+    hero_loading: "Cargando cartelera VOD...",
+    hero_sub: "Selección editorial serena de programas de la Televisión Tunecina.",
+    btn_watch: "Ver",
+    btn_resume_prefix: "Continuar",
+    btn_add_list: "+ Mi Lista",
+    btn_in_list: "✓ En Mi Lista",
+    btn_login_list: "+ Mi Lista (Iniciar sesión)",
+    btn_unlock: "Desbloquear",
+    btn_login: "Iniciar sesión",
+    btn_logout: "Cerrar sesión",
+    login_prefix: "Iniciar sesión en",
+    login_default_msg: "Inicia sesión para acceder a reproducción HD, Mi Lista y reanudación automática.",
+    login_list_msg: "Inicia sesión para guardar programas en Mi Lista.",
+    login_mylist_msg: "Inicia sesión para ver tu lista personal.",
+    login_catalog_msg: "Inicia sesión para ver todo el catálogo y gestionar Mi Lista.",
+    login_unlock_msg: "Inicia sesión para desbloquear todos los programas TN•VOD.",
+    login_member_only_msg: "Este programa es para socios. Inicia sesión para desbloquearlo.",
+    login_stream_msg: "Inicia sesión para cargar el flujo de vídeo completo.",
+    label_username: "Usuario",
+    ph_username: "Usuario",
+    label_password: "Contraseña",
+    ph_password: "Contraseña",
+    btn_show: "Ver",
+    btn_hide: "Ocultar",
+    btn_login_submit: "Iniciar sesión",
+    login_invalid: "Credenciales no válidas",
+    login_network_err: "Error de red al iniciar sesión",
     player_title: "Reproducción",
-    protocol_title: "Flujo",
-    player_init: "Preparando flujo...",
-    upload_title: "Añadir un vídeo",
-    label_title: "Título",
-    ph_title: "Ej: Cuaderno de viaje",
-    label_category: "Tema",
-    ph_category: "Ej: Creación, Relato, Campo",
-    label_description: "Nota",
-    ph_description: "Presentación breve de la obra...",
-    label_file: "Archivo de vídeo (MP4, MOV, MKV)",
-    btn_cancel: "Cancelar",
-    btn_submit: "Iniciar envío"
+    protocol_group_label: "Protocolo de vídeo",
+    subtitles_label: "Subtítulos WebVTT",
+    subtitles_off: "Subtítulos: Desactivados",
+    vtt_local_title: "Cargar un archivo .vtt local",
+    vtt_btn: "CC (.vtt)",
+    vtt_local_label: "Archivo .vtt local",
+    vtt_local_opt: "CC: Archivo .vtt local",
+    quality_label: "Calidad de vídeo",
+    quality_auto: "Calidad: Auto",
+    stream_ready: "Flujo listo",
+    pill_member_hd: "TN•HD",
+    pill_exclusive: "EXCLUSIVO",
+    pill_preview: "EXTRACTO",
+    shelf_resume: "Continuar viendo",
+    shelf_mylist: "Mi Lista",
+    empty_mylist: "Tu lista está vacía. Haz clic en <strong>+ Mi Lista</strong> en un programa para añadirlo aquí.",
+    empty_search: "Ningún programa coincide con tu búsqueda.",
+    wall_text: "Vista previa activa: extractos disponibles por tema. Inicia sesión para acceder a todo el catálogo.",
+    wall_cta: "Iniciar sesión para desbloquear todo"
   },
   it: {
-    page_title: "Atelier Flux - Spazio Video",
+    page_title: "TN•VOD — Televisione Tunisina On Demand",
     home_title: "Torna alla home",
     menu_label: "Apri menu",
+    themes_label: "Temi",
     lang_label: "Selettore lingua",
-    btn_import: "+ Importa",
+    all_themes: "Tutti i temi",
+    search_placeholder: "Cerca un programma...",
+    my_list: "La Mia Lista",
     nav_cms: "Catalogo",
-    nav_storage: "Archivi",
-    welcome_kicker: "Spazio editoriale e riproduzione",
-    welcome_title: "Uno spazio tranquillo per esplorare le tue opere",
-    welcome_text: "Sfoglia i titoli con calma o filtra per tema senza sovraccarico visivo.",
-    search_placeholder: "Cerca un titolo o un tema...",
-    btn_reset: "Reimposta",
-    all_themes: "Tutto",
-    other_theme: "Selezione",
-    empty_title: "Nessuna opera da mostrare al momento",
-    empty_desc: "Carica un file video sorgente per preparare automaticamente i flussi.",
+    nav_archives: "Archivi",
+    badge_guest: "Anteprima",
+    badge_member: "Connesso",
+    tag_grille: "TN • PALINSESTO VOD",
+    default_theme: "Tema",
+    default_selection: "Selezione Tunisia",
+    hero_loading: "Caricamento palinsesto VOD...",
+    hero_sub: "Selezione editoriale tranquilla dei programmi della Televisione Tunisina.",
+    btn_watch: "Guarda",
+    btn_resume_prefix: "Riprendi",
+    btn_add_list: "+ La Mia Lista",
+    btn_in_list: "✓ Nella Mia Lista",
+    btn_login_list: "+ La Mia Lista (Accedi)",
+    btn_unlock: "Sblocca",
+    btn_login: "Accedi",
+    btn_logout: "Esci",
+    login_prefix: "Accesso a",
+    login_default_msg: "Accedi per riproduzione HD, La Mia Lista e ripresa automatica.",
+    login_list_msg: "Accedi per salvare programmi nella Mia Lista.",
+    login_mylist_msg: "Accedi per consultare la tua lista personale.",
+    login_catalog_msg: "Accedi per sbloccare l'intero catalogo e gestire La Mia Lista.",
+    login_unlock_msg: "Accedi per sbloccare tutti i programmi TN•VOD.",
+    login_member_only_msg: "Questo programma è riservato ai membri. Accedi per sbloccarlo.",
+    login_stream_msg: "Accedi per caricare il flusso video completo.",
+    label_username: "Nome utente",
+    ph_username: "Nome utente",
+    label_password: "Password",
+    ph_password: "Password",
+    btn_show: "Mostra",
+    btn_hide: "Nascondi",
+    btn_login_submit: "Accedi",
+    login_invalid: "Credenziali non valide",
+    login_network_err: "Errore di rete durante l'accesso",
     player_title: "Riproduzione",
-    protocol_title: "Flusso",
-    player_init: "Preparazione flusso...",
-    upload_title: "Aggiungi un video",
-    label_title: "Titolo",
-    ph_title: "Es: Taccuino di viaggio",
-    label_category: "Tema",
-    ph_category: "Es: Creazione, Racconto, Campo",
-    label_description: "Nota",
-    ph_description: "Breve presentazione dell'opera...",
-    label_file: "File video (MP4, MOV, MKV)",
-    btn_cancel: "Annulla",
-    btn_submit: "Avvia invio"
+    protocol_group_label: "Protocollo video",
+    subtitles_label: "Sottotitoli WebVTT",
+    subtitles_off: "Sottotitoli: Disattivati",
+    vtt_local_title: "Carica un file .vtt locale",
+    vtt_btn: "CC (.vtt)",
+    vtt_local_label: "File .vtt locale",
+    vtt_local_opt: "CC: File .vtt locale",
+    quality_label: "Qualità video",
+    quality_auto: "Qualità: Auto",
+    stream_ready: "Flusso pronto",
+    pill_member_hd: "TN•HD",
+    pill_exclusive: "ESCLUSIVO",
+    pill_preview: "ANTEPRIMA",
+    shelf_resume: "Continua a guardare",
+    shelf_mylist: "La Mia Lista",
+    empty_mylist: "La tua lista è vuota. Clicca su <strong>+ La Mia Lista</strong> su un programma per aggiungerlo qui.",
+    empty_search: "Nessun programma corrisponde alla ricerca.",
+    wall_text: "Anteprima attiva: estratti disponibili per tema. Accedi per accedere all'intero catalogo.",
+    wall_cta: "Accedi per sbloccare tutto"
   }
 };
 
-let currentLang = localStorage.getItem("atelier_flux_lang") || "fr";
+let currentLang = localStorage.getItem("tnvod_lang") || "fr";
 if (!I18N[currentLang]) currentLang = "fr";
 
 function t(key) {
   return (I18N[currentLang] && I18N[currentLang][key]) || I18N.fr[key] || key;
 }
 
+const $ = (id) => document.getElementById(id);
+
+let currentUser = null;
 let allVideos = [];
-let activeTheme = "__ALL__";
+let activeCategory = "all";
 let searchQuery = "";
-let shakaPlayer = null;
-let currentVideoItem = null;
+let heroVideo = null;
+
+let activeVideo = null;
+let activeProtocol = "hls";
+let hlsInstance = null;
+let dashInstance = null;
+let progressTimer = null;
+let customBlobVttUrl = null;
+
+function isConnected() {
+  return Boolean(currentUser && currentUser.username);
+}
+
+function getListStorageKey() {
+  return isConnected() ? `tnvod_mylist_${currentUser.username}` : "tnvod_mylist_guest";
+}
+
+function getProgressStorageKey() {
+  return isConnected() ? `tnvod_progress_${currentUser.username}` : "tnvod_progress_guest";
+}
+
+function getMyListIds() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(getListStorageKey()) || "[]");
+    if (!Array.isArray(raw)) return [];
+    return [...new Set(raw.map((id) => String(id).trim()).filter(Boolean))];
+  } catch {
+    return [];
+  }
+}
+
+function saveMyListIds(ids) {
+  const clean = [...new Set(ids.map((id) => String(id).trim()).filter(Boolean))];
+  localStorage.setItem(getListStorageKey(), JSON.stringify(clean));
+  return clean;
+}
+
+function toggleMyList(videoId) {
+  if (!isConnected()) {
+    promptLogin(t("login_list_msg"));
+    return;
+  }
+  const idStr = String(videoId || "").trim();
+  if (!idStr) return;
+  const current = getMyListIds();
+  const exists = current.includes(idStr);
+  const next = exists ? current.filter((x) => x !== idStr) : [...current, idStr];
+  saveMyListIds(next);
+  syncAllListIndicators();
+  if (activeCategory === "__mylist__") {
+    renderCatalog();
+  }
+}
+
+function getProgressMap() {
+  try {
+    return JSON.parse(localStorage.getItem(getProgressStorageKey()) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function getVideoProgress(videoId) {
+  if (!videoId) return null;
+  const map = getProgressMap();
+  return map[String(videoId)] || null;
+}
+
+function saveVideoProgress(videoId, timeSec, durationSec) {
+  if (!isConnected() || !videoId) return;
+  const tSec = Math.floor(Number(timeSec) || 0);
+  const dSec = Math.floor(Number(durationSec) || 0);
+  if (tSec <= 2) return;
+  const map = getProgressMap();
+  map[String(videoId)] = { time: tSec, duration: dSec, updatedAt: Date.now() };
+  localStorage.setItem(getProgressStorageKey(), JSON.stringify(map));
+}
 
 function formatDuration(sec) {
   const n = Number(sec);
@@ -149,17 +359,74 @@ function formatDuration(sec) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-function escapeHtml(value) {
-  return String(value ?? "")
+function escapeHtml(val) {
+  return String(val ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
 
+function promptLogin(reasonMsg) {
+  $("loginContextMsg").textContent = reasonMsg || t("login_default_msg");
+  $("loginError").hidden = true;
+  $("loginModal").hidden = false;
+  $("usernameInput").focus();
+}
+
+function syncListButtons() {
+  const count = isConnected() ? getMyListIds().length : 0;
+  $("headerListCount").textContent = String(count);
+  $("headerListBtn").classList.toggle("locked-feature", !isConnected());
+
+  const heroBtn = $("heroFavBtn");
+  if (heroBtn && heroVideo) {
+    const saved = isConnected() && getMyListIds().includes(String(heroVideo.id));
+    heroBtn.textContent = !isConnected() ? t("btn_login_list") : saved ? t("btn_in_list") : t("btn_add_list");
+    heroBtn.classList.toggle("active-fav", saved);
+  }
+
+  const playerBtn = $("playerFavBtn");
+  if (playerBtn && activeVideo) {
+    const saved = isConnected() && getMyListIds().includes(String(activeVideo.id));
+    playerBtn.textContent = !isConnected() ? t("btn_login_list") : saved ? t("btn_in_list") : t("btn_add_list");
+    playerBtn.classList.toggle("active-fav", saved);
+  }
+}
+
+function syncAllListIndicators() {
+  syncListButtons();
+  const connected = isConnected();
+  const ids = connected ? getMyListIds() : [];
+  document.querySelectorAll("[data-list-toggle-id]").forEach((btn) => {
+    const vid = String(btn.getAttribute("data-list-toggle-id") || "");
+    const saved = connected && ids.includes(vid);
+    btn.textContent = !connected ? t("btn_unlock") : saved ? t("btn_in_list") : t("btn_add_list");
+    btn.classList.toggle("saved", saved);
+  });
+}
+
+function syncModeUI() {
+  const connected = isConnected();
+  document.body.classList.toggle("mode-guest", !connected);
+  document.body.classList.toggle("mode-member", connected);
+
+  const badge = $("sessionStatusBadge");
+  badge.className = connected ? "session-pill connected" : "session-pill guest";
+  badge.textContent = connected ? `${t("badge_member")} • ${currentUser.name || currentUser.username}` : t("badge_guest");
+
+  $("openLoginBtn").hidden = connected;
+  $("logoutBtn").hidden = !connected;
+
+  if (!connected && activeCategory === "__mylist__") {
+    activeCategory = "all";
+  }
+  syncListButtons();
+}
+
 function applyLanguage(lang) {
   currentLang = I18N[lang] ? lang : "fr";
-  localStorage.setItem("atelier_flux_lang", currentLang);
+  localStorage.setItem("tnvod_lang", currentLang);
   document.documentElement.lang = currentLang;
   document.title = t("page_title");
 
@@ -175,300 +442,599 @@ function applyLanguage(lang) {
   document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
     el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
   });
-  document.querySelectorAll("#lang-switcher .lang-btn").forEach((btn) => {
+  document.querySelectorAll("#langSwitcher .lang-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-lang") === currentLang);
   });
 
-  renderThemes();
+  syncModeUI();
+  renderCategoryNav();
+  if (heroVideo) renderHero(heroVideo);
   renderCatalog();
 }
 
-function renderThemes() {
-  const wrap = document.getElementById("category-filters");
-  if (!wrap) return;
-  const rawThemes = Array.from(
-    new Set(allVideos.map((v) => (v.category || v.theme || "").trim()).filter(Boolean))
-  );
-  const themes = ["__ALL__", ...rawThemes];
+async function fetchSession() {
+  try {
+    const res = await fetch("/api/auth/me", { cache: "no-store" });
+    const data = await res.json();
+    currentUser = data && data.authenticated ? data.user : null;
+  } catch {
+    currentUser = null;
+  }
+  syncModeUI();
+}
 
-  wrap.innerHTML = themes
-    .map((th) => {
-      const label = th === "__ALL__" ? t("all_themes") : th;
-      const cls = th === activeTheme ? "theme-pill active" : "theme-pill";
-      return `<button type="button" class="${cls}" data-theme="${escapeHtml(th)}">${escapeHtml(label)}</button>`;
-    })
-    .join("");
+async function loadCatalog() {
+  try {
+    const res = await fetch("/api/videos", { cache: "no-store" });
+    const payload = await res.json();
+    if (payload && typeof payload.authenticated === "boolean") {
+      currentUser = payload.authenticated ? (currentUser || { username: "member", name: "Membre" }) : null;
+      syncModeUI();
+    }
+    allVideos = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
+  } catch {
+    allVideos = [];
+  }
 
-  wrap.querySelectorAll(".theme-pill").forEach((btn) => {
+  renderCategoryNav();
+  heroVideo = allVideos.find((v) => v.hls_url || v.dash_url) || allVideos[0] || null;
+  renderHero(heroVideo);
+  renderCatalog();
+}
+
+function renderCategoryNav() {
+  const nav = $("categoryNav");
+  if (!nav) return;
+  const cats = [...new Set(allVideos.map((v) => v.category).filter(Boolean))];
+
+  nav.innerHTML = "";
+  const addBtn = (label, catKey) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `nav-btn ${activeCategory === catKey ? "active" : ""}`;
+    btn.dataset.cat = catKey;
+    btn.textContent = label;
     btn.addEventListener("click", () => {
-      activeTheme = btn.getAttribute("data-theme") || "__ALL__";
-      renderThemes();
+      if (catKey === "__mylist__" && !isConnected()) {
+        promptLogin(t("login_mylist_msg"));
+        return;
+      }
+      activeCategory = catKey;
+      renderCategoryNav();
       renderCatalog();
-      syncResetButton();
+      $("topbarControls")?.classList.remove("open");
     });
+    nav.appendChild(btn);
+  };
+
+  addBtn(t("all_themes"), "all");
+  if (isConnected()) {
+    addBtn(t("my_list"), "__mylist__");
+  }
+  cats.forEach((c) => addBtn(c, c));
+}
+
+function renderHero(video) {
+  if (!video) return;
+  $("heroTitle").textContent = video.title || t("default_selection");
+  $("heroDesc").textContent = video.description || t("hero_sub");
+  $("heroCategory").textContent = video.category || t("default_selection");
+  const dur = formatDuration(video.duration);
+  $("heroDuration").textContent = dur ? `${dur} • HLS & DASH` : "HLS & DASH";
+
+  if (video.thumbnail_url) {
+    $("heroBg").style.backgroundImage = `url("${video.thumbnail_url.replace(/"/g, "")}")`;
+  } else {
+    $("heroBg").style.backgroundImage = "";
+  }
+
+  const prog = getVideoProgress(video.id);
+  const badge = $("heroResumeBadge");
+  if (isConnected() && prog && prog.time > 5) {
+    badge.hidden = false;
+    badge.textContent = `${t("btn_resume_prefix")} ${formatDuration(prog.time)}`;
+    $("heroPlayBtn").textContent = `${t("btn_resume_prefix")} (${formatDuration(prog.time)})`;
+  } else {
+    badge.hidden = true;
+    $("heroPlayBtn").textContent = t("btn_watch");
+  }
+
+  $("heroPlayBtn").onclick = () => openPlayer(video);
+  $("heroFavBtn").onclick = () => toggleMyList(video.id);
+  syncAllListIndicators();
+}
+
+function createCardElement(v) {
+  const connected = isConnected();
+  const isPreview = Boolean(v.isPreview);
+  const isMystery = !connected && !isPreview && !v.hls_url && !v.dash_url;
+  const saved = connected && getMyListIds().includes(String(v.id));
+  const prog = connected ? getVideoProgress(v.id) : null;
+  const pillText = connected ? t("pill_member_hd") : isMystery ? t("pill_exclusive") : t("pill_preview");
+  const durText = formatDuration(v.duration);
+
+  const card = document.createElement("article");
+  card.className = "vod-card";
+
+  card.innerHTML = `
+    <div class="card-poster" data-open-id="${escapeHtml(v.id)}">
+      ${v.thumbnail_url ? `<img src="${escapeHtml(v.thumbnail_url)}" alt="${escapeHtml(v.title || "")}" loading="lazy" />` : ""}
+      <span class="quality-pill">${escapeHtml(pillText)}</span>
+      ${durText ? `<span class="duration-pill">${escapeHtml(durText)}</span>` : ""}
+    </div>
+    <div class="card-body">
+      <h3 class="card-title" data-open-id="${escapeHtml(v.id)}">${escapeHtml(v.title || t("default_theme"))}</h3>
+      <div class="card-actions-row">
+        <span class="resume-hint">${prog && prog.time > 5 ? `${t("btn_resume_prefix")} ${formatDuration(prog.time)}` : escapeHtml(v.category || "")}</span>
+        <button type="button" class="fav-mini-btn ${saved ? "saved" : ""}" data-list-toggle-id="${escapeHtml(v.id)}">
+          ${!connected ? t("btn_unlock") : saved ? t("btn_in_list") : t("btn_add_list")}
+        </button>
+      </div>
+    </div>
+  `;
+
+  card.querySelectorAll("[data-open-id]").forEach((el) => {
+    el.addEventListener("click", () => openPlayer(v));
+  });
+
+  card.querySelector("[data-list-toggle-id]")?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    toggleMyList(v.id);
+  });
+
+  return card;
+}
+
+function renderShelf(title, items, container) {
+  if (!items.length) return;
+  const shelf = document.createElement("div");
+  shelf.className = "shelf";
+
+  const h2 = document.createElement("h2");
+  h2.className = "shelf-title";
+  h2.textContent = title;
+  shelf.appendChild(h2);
+
+  const row = document.createElement("div");
+  row.className = "shelf-row";
+  items.forEach((v) => row.appendChild(createCardElement(v)));
+  shelf.appendChild(row);
+
+  container.appendChild(shelf);
+}
+
+function renderCatalog() {
+  const container = $("catalogContainer");
+  if (!container) return;
+  container.innerHTML = "";
+
+  const connected = isConnected();
+  const q = searchQuery.trim().toLowerCase();
+
+  if (activeCategory === "__mylist__") {
+    if (!connected) {
+      promptLogin(t("login_catalog_msg"));
+      return;
+    }
+    const ids = getMyListIds();
+    const myListVideos = allVideos.filter((v) => ids.includes(String(v.id)));
+    if (!myListVideos.length) {
+      container.innerHTML = `<div class="empty-state">${t("empty_mylist")}</div>`;
+      return;
+    }
+    renderShelf(t("shelf_mylist"), myListVideos, container);
+    syncAllListIndicators();
+    return;
+  }
+
+  let list = allVideos.slice();
+  if (activeCategory !== "all") {
+    list = list.filter((v) => v.category === activeCategory);
+  }
+  if (q) {
+    list = list.filter((v) => {
+      const title = String(v.title || "").toLowerCase();
+      const desc = String(v.description || "").toLowerCase();
+      const cat = String(v.category || "").toLowerCase();
+      return title.includes(q) || desc.includes(q) || cat.includes(q);
+    });
+  }
+
+  if (connected) {
+    const progMap = getProgressMap();
+    const continueWatching = allVideos
+      .filter((v) => progMap[String(v.id)] && progMap[String(v.id)].time > 5)
+      .sort((a, b) => (progMap[String(b.id)]?.updatedAt || 0) - (progMap[String(a.id)]?.updatedAt || 0));
+    if (continueWatching.length) {
+      renderShelf(t("shelf_resume"), continueWatching, container);
+    }
+
+    const myIds = getMyListIds();
+    const myListVideos = allVideos.filter((v) => myIds.includes(String(v.id)));
+    if (myListVideos.length) {
+      renderShelf(t("shelf_mylist"), myListVideos, container);
+    }
+  }
+
+  if (!list.length) {
+    container.insertAdjacentHTML("beforeend", `<div class="empty-state">${escapeHtml(t("empty_search"))}</div>`);
+    syncAllListIndicators();
+    return;
+  }
+
+  if (activeCategory === "all") {
+    const grouped = new Map();
+    list.forEach((v) => {
+      const cat = v.category || t("default_selection");
+      if (!grouped.has(cat)) grouped.set(cat, []);
+      grouped.get(cat).push(v);
+    });
+    grouped.forEach((items, cat) => renderShelf(cat, items, container));
+  } else {
+    renderShelf(activeCategory, list, container);
+  }
+
+  if (!connected) {
+    const wall = document.createElement("div");
+    wall.className = "unlock-wall";
+    wall.innerHTML = `
+      <p class="player-desc">${escapeHtml(t("wall_text"))}</p>
+      <div style="margin-top:0.75rem;">
+        <button type="button" id="wallUnlockBtn" class="btn-play">${escapeHtml(t("wall_cta"))}</button>
+      </div>
+    `;
+    wall.querySelector("#wallUnlockBtn")?.addEventListener("click", () => {
+      promptLogin(t("login_unlock_msg"));
+    });
+    container.appendChild(wall);
+  }
+
+  syncAllListIndicators();
+}
+
+function clearSubtitles() {
+  const video = $("videoEl");
+  if (!video) return;
+  video.querySelectorAll("track").forEach((tr) => tr.remove());
+  const sel = $("subtitleSelect");
+  if (sel) {
+    sel.innerHTML = `<option value="off">${escapeHtml(t("subtitles_off"))}</option>`;
+  }
+}
+
+function setupSubtitles(videoItem) {
+  clearSubtitles();
+  const video = $("videoEl");
+  const sel = $("subtitleSelect");
+  if (!video || !sel) return;
+
+  const subs = Array.isArray(videoItem?.subtitles) ? videoItem.subtitles : [];
+  subs.forEach((s, idx) => {
+    if (!s?.url) return;
+    const track = document.createElement("track");
+    track.kind = "subtitles";
+    track.label = s.label || `CC ${idx + 1}`;
+    track.srclang = s.srclang || "fr";
+    track.src = s.url;
+    video.appendChild(track);
+
+    const opt = document.createElement("option");
+    opt.value = String(idx);
+    opt.textContent = track.label;
+    sel.appendChild(opt);
+  });
+
+  if (customBlobVttUrl) {
+    const trackEl = document.createElement("track");
+    trackEl.kind = "subtitles";
+    trackEl.label = t("vtt_local_label");
+    trackEl.srclang = currentLang;
+    trackEl.src = customBlobVttUrl;
+    trackEl.default = true;
+    video.appendChild(trackEl);
+
+    const opt = document.createElement("option");
+    opt.value = "custom";
+    opt.textContent = t("vtt_local_opt");
+    opt.selected = true;
+    sel.appendChild(opt);
+  }
+
+  applySubtitleSelection();
+}
+
+function applySubtitleSelection() {
+  const video = $("videoEl");
+  const sel = $("subtitleSelect");
+  if (!video || !sel) return;
+  const val = sel.value;
+  Array.from(video.textTracks).forEach((tt, i) => {
+    if (val === "off") {
+      tt.mode = "disabled";
+    } else if (val === "custom") {
+      tt.mode = i === video.textTracks.length - 1 && customBlobVttUrl ? "showing" : "disabled";
+    } else {
+      tt.mode = String(i) === val ? "showing" : "disabled";
+    }
   });
 }
 
-function syncResetButton() {
-  const btn = document.getElementById("btn-reset-filters");
-  if (!btn) return;
-  const isFiltered = activeTheme !== "__ALL__" || searchQuery.trim().length > 0;
-  btn.classList.toggle("hidden", !isFiltered);
-}
-
-function getStreamUrl(video, protocol) {
-  if (!video) return "";
-  if (protocol === "dash") return video.dash_url || video.mpd_url || video.hls_url || video.m3u8_url || "";
-  return video.hls_url || video.m3u8_url || video.dash_url || video.mpd_url || "";
-}
-
-async function openPlayer(video) {
-  currentVideoItem = video;
-  const modal = document.getElementById("player-modal");
-  const titleEl = document.getElementById("player-title");
-  const metaEl = document.getElementById("player-meta");
-  const descEl = document.getElementById("player-description");
-  const statsEl = document.getElementById("player-stats");
-  const videoEl = document.getElementById("video-player");
-  const protoSelect = document.getElementById("protocol-select");
-
-  titleEl.textContent = video.title || t("player_title");
-  const themeLabel = (video.category || video.theme || "").trim();
-  const durLabel = formatDuration(video.duration_seconds ?? video.duration);
-  metaEl.textContent = [themeLabel, durLabel].filter(Boolean).join(" · ");
-  descEl.textContent = video.description || "";
-  statsEl.textContent = t("player_init");
-  modal.classList.remove("hidden");
-
-  if (!shakaPlayer && window.shaka && window.shaka.Player.isBrowserSupported()) {
-    shakaPlayer = new window.shaka.Player(videoEl);
+function stopPlaybackCleanup() {
+  if (progressTimer) {
+    clearInterval(progressTimer);
+    progressTimer = null;
   }
+  if (hlsInstance) {
+    hlsInstance.destroy();
+    hlsInstance = null;
+  }
+  if (dashInstance) {
+    dashInstance.reset();
+    dashInstance = null;
+  }
+}
 
-  const chosenProto = protoSelect ? protoSelect.value : "hls";
-  let url = getStreamUrl(video, chosenProto);
+function startStream(protocol) {
+  if (!activeVideo) return;
+  stopPlaybackCleanup();
 
-  try {
-    if (shakaPlayer && url) {
-      await shakaPlayer.load(url);
-      statsEl.textContent = `${chosenProto.toUpperCase()} active`;
-    } else if (url) {
-      videoEl.src = url;
-      await videoEl.play().catch(() => {});
-      statsEl.textContent = chosenProto.toUpperCase();
+  activeProtocol = protocol;
+  $("btnHls").classList.toggle("active", protocol === "hls");
+  $("btnDash").classList.toggle("active", protocol === "dash");
+
+  const video = $("videoEl");
+  const qSelect = $("qualitySelect");
+  qSelect.innerHTML = `<option value="-1">${escapeHtml(t("quality_auto"))}</option>`;
+
+  const isGuestPreview = Boolean(!isConnected() && activeVideo.isPreview && (activeVideo.hls_url || activeVideo.dash_url));
+  const maxPreviewSec = isGuestPreview ? Number(activeVideo.previewLimit || 30) : 0;
+
+  if (protocol === "hls") {
+    const src = activeVideo.hls_url;
+    if (window.Hls && Hls.isSupported() && src) {
+      hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: false });
+      hlsInstance.loadSource(src);
+      hlsInstance.attachMedia(video);
+      hlsInstance.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+        qSelect.innerHTML = `<option value="-1">${escapeHtml(t("quality_auto"))}</option>`;
+        data.levels.forEach((lvl, idx) => {
+          const opt = document.createElement("option");
+          opt.value = String(idx);
+          opt.textContent = lvl.height ? `${lvl.height}p` : `${Math.round((lvl.bitrate || 0) / 1000)} kbps`;
+          qSelect.appendChild(opt);
+        });
+        $("streamStats").textContent = `HLS actif • ${data.levels.length} qualités`;
+        video.play().catch(() => {});
+      });
+      hlsInstance.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
+        const lvl = hlsInstance.levels[data.level];
+        if (lvl?.height) {
+          $("streamStats").textContent = `HLS • ${lvl.height}p`;
+        }
+      });
+      hlsInstance.on(Hls.Events.ERROR, (_, data) => {
+        if (data && data.fatal && activeVideo && activeVideo.dash_url) {
+          $("streamStats").textContent = "Bascule vers DASH...";
+          startStream("dash");
+        } else if (data && data.fatal) {
+          $("streamStats").textContent = "Erreur flux HLS";
+        }
+      });
+    } else if (activeVideo.dash_url) {
+      startStream("dash");
+      return;
+    } else if (src) {
+      video.src = src;
+      $("streamStats").textContent = "HLS natif";
+      video.play().catch(() => {});
     }
-  } catch (err) {
-    const fallbackProto = chosenProto === "hls" ? "dash" : "hls";
-    const fallbackUrl = getStreamUrl(video, fallbackProto);
-    if (shakaPlayer && fallbackUrl && fallbackUrl !== url) {
-      try {
-        await shakaPlayer.load(fallbackUrl);
-        if (protoSelect) protoSelect.value = fallbackProto;
-        statsEl.textContent = `${fallbackProto.toUpperCase()}`;
-        return;
-      } catch (_) {}
+  } else {
+    const src = activeVideo.dash_url;
+    if (window.dashjs && src) {
+      dashInstance = dashjs.MediaPlayer().create();
+      dashInstance.initialize(video, src, true);
+      $("streamStats").textContent = "MPEG-DASH actif";
+    } else {
+      $("streamStats").textContent = "Aucun flux DASH disponible";
     }
-    statsEl.textContent = err && err.message ? err.message : "Lecture indisponible";
+  }
+
+  progressTimer = setInterval(() => {
+    if (!activeVideo || !video) return;
+    if (isGuestPreview && maxPreviewSec > 0 && video.currentTime >= maxPreviewSec) {
+      closePlayer();
+      promptLogin(`Fin de l'extrait de ${maxPreviewSec} secondes. Connectez-vous pour regarder la vidéo complète.`);
+      return;
+    }
+    if (isConnected() && !video.paused && video.currentTime > 2) {
+      saveVideoProgress(activeVideo.id, video.currentTime, video.duration);
+    }
+  }, 1500);
+}
+
+function openPlayer(video) {
+  if (!video) return;
+  const isGuestPreview = Boolean(!isConnected() && video.isPreview && (video.hls_url || video.dash_url));
+
+  if (!isConnected() && !isGuestPreview) {
+    promptLogin(t("login_member_only_msg"));
+    return;
+  }
+  if (!video.hls_url && !video.dash_url) {
+    promptLogin(t("login_stream_msg"));
+    return;
+  }
+
+  activeVideo = video;
+  $("playerBadge").textContent = video.category || t("default_theme");
+  $("playerTitle").textContent = video.title || t("player_title");
+  $("playerDescription").textContent = video.description || "";
+  $("streamStats").textContent = t("stream_ready");
+  $("playerModal").hidden = false;
+
+  setupSubtitles(video);
+  syncAllListIndicators();
+
+  const initialProto = video.hls_url ? "hls" : "dash";
+  startStream(initialProto);
+
+  const prog = isConnected() ? getVideoProgress(video.id) : null;
+  const videoEl = $("videoEl");
+  if (prog && prog.time > 5 && !isGuestPreview) {
+    videoEl.addEventListener(
+      "loadedmetadata",
+      () => {
+        if (videoEl.duration && prog.time < videoEl.duration - 3) {
+          videoEl.currentTime = prog.time;
+        }
+      },
+      { once: true }
+    );
   }
 }
 
-async function closePlayer() {
-  const modal = document.getElementById("player-modal");
-  const videoEl = document.getElementById("video-player");
-  if (shakaPlayer) {
-    try { await shakaPlayer.unload(); } catch (_) {}
+function closePlayer() {
+  if (isConnected() && activeVideo && $("videoEl")) {
+    saveVideoProgress(activeVideo.id, $("videoEl").currentTime, $("videoEl").duration);
   }
+  stopPlaybackCleanup();
+  clearSubtitles();
+  const videoEl = $("videoEl");
   if (videoEl) {
     videoEl.pause();
     videoEl.removeAttribute("src");
     videoEl.load();
   }
-  currentVideoItem = null;
-  modal.classList.add("hidden");
-}
-
-function renderCatalog() {
-  const grid = document.getElementById("catalog-grid");
-  const empty = document.getElementById("empty-state");
-  if (!grid || !empty) return;
-
-  const q = searchQuery.trim().toLowerCase();
-  const filtered = allVideos.filter((v) => {
-    const th = (v.category || v.theme || "").trim();
-    const matchTheme = activeTheme === "__ALL__" || th === activeTheme;
-    const title = String(v.title || "").toLowerCase();
-    const desc = String(v.description || "").toLowerCase();
-    const matchSearch = !q || title.includes(q) || desc.includes(q) || th.toLowerCase().includes(q);
-    return matchTheme && matchSearch;
-  });
-
-  if (filtered.length === 0) {
-    grid.innerHTML = "";
-    empty.classList.remove("hidden");
-    return;
-  }
-
-  empty.classList.add("hidden");
-  grid.innerHTML = filtered
-    .map((v, idx) => {
-      const title = escapeHtml(v.title || t("other_theme"));
-      const theme = escapeHtml((v.category || v.theme || "").trim());
-      const desc = escapeHtml(v.description || "");
-      const thumb = v.thumbnail_url || v.poster_url || "";
-      const dur = formatDuration(v.duration_seconds ?? v.duration);
-
-      const thumbHtml = thumb
-        ? `<img src="${escapeHtml(thumb)}" alt="${title}" loading="lazy" />`
-        : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--ink-soft);font-size:0.85rem;">${escapeHtml(t("player_title"))}</div>`;
-
-      const durHtml = dur ? `<span class="duration-tag">${escapeHtml(dur)}</span>` : "";
-
-      return `
-        <article class="media-card" data-idx="${idx}">
-          <div class="thumb-wrap" data-play="${idx}">
-            ${thumbHtml}
-            ${durHtml}
-          </div>
-          <div class="card-body">
-            ${theme ? `<div class="card-meta">${theme}</div>` : ""}
-            <h3 class="card-title" data-play="${idx}">${title}</h3>
-            ${desc ? `<p class="card-desc">${desc}</p>` : ""}
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-
-  grid.querySelectorAll("[data-play]").forEach((el) => {
-    el.addEventListener("click", () => {
-      const i = Number(el.getAttribute("data-play"));
-      if (filtered[i]) openPlayer(filtered[i]);
-    });
-  });
-}
-
-async function loadCatalog() {
-  try {
-    const res = await fetch("/api/videos");
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    allVideos = Array.isArray(data) ? data : (data.videos || data.data || []);
-  } catch (_) {
-    allVideos = [];
-  }
-  renderThemes();
+  activeVideo = null;
+  $("playerModal").hidden = true;
   renderCatalog();
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  const navToggle = document.getElementById("nav-toggle");
-  const mainNav = document.getElementById("main-nav");
-  if (navToggle && mainNav) {
-    navToggle.addEventListener("click", () => {
-      const opened = mainNav.classList.toggle("open");
-      navToggle.setAttribute("aria-expanded", String(opened));
-    });
-  }
+window.addEventListener("DOMContentLoaded", async () => {
+  $("mobileMenuBtn")?.addEventListener("click", () => {
+    const open = $("topbarControls")?.classList.toggle("open");
+    $("mobileMenuBtn")?.setAttribute("aria-expanded", String(Boolean(open)));
+  });
 
-  const logoHome = document.getElementById("logo-home");
-  if (logoHome) {
-    logoHome.addEventListener("click", (e) => {
-      e.preventDefault();
-      activeTheme = "__ALL__";
-      searchQuery = "";
-      const input = document.getElementById("search-input");
-      if (input) input.value = "";
-      if (mainNav) mainNav.classList.remove("open");
-      syncResetButton();
-      renderThemes();
-      renderCatalog();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
-  }
+  $("logoHomeLink")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    activeCategory = "all";
+    searchQuery = "";
+    if ($("searchInput")) $("searchInput").value = "";
+    $("topbarControls")?.classList.remove("open");
+    renderCategoryNav();
+    renderCatalog();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
 
-  document.querySelectorAll("#lang-switcher .lang-btn").forEach((btn) => {
+  document.querySelectorAll("#langSwitcher .lang-btn").forEach((btn) => {
     btn.addEventListener("click", () => applyLanguage(btn.getAttribute("data-lang")));
   });
 
-  const searchInput = document.getElementById("search-input");
-  if (searchInput) {
-    searchInput.addEventListener("input", () => {
-      searchQuery = searchInput.value || "";
-      renderCatalog();
-      syncResetButton();
-    });
-  }
-
-  const resetBtn = document.getElementById("btn-reset-filters");
-  if (resetBtn) {
-    resetBtn.addEventListener("click", () => {
-      activeTheme = "__ALL__";
-      searchQuery = "";
-      if (searchInput) searchInput.value = "";
-      syncResetButton();
-      renderThemes();
-      renderCatalog();
-    });
-  }
-
-  const uploadModal = document.getElementById("upload-modal");
-  const openUpload = () => uploadModal && uploadModal.classList.remove("hidden");
-  const closeUpload = () => uploadModal && uploadModal.classList.add("hidden");
-
-  document.getElementById("btn-open-upload")?.addEventListener("click", openUpload);
-  document.getElementById("btn-empty-upload")?.addEventListener("click", openUpload);
-  document.getElementById("btn-close-upload")?.addEventListener("click", closeUpload);
-  document.getElementById("btn-cancel-upload")?.addEventListener("click", closeUpload);
-
-  document.getElementById("btn-close-player")?.addEventListener("click", closePlayer);
-  document.getElementById("protocol-select")?.addEventListener("change", () => {
-    if (currentVideoItem) openPlayer(currentVideoItem);
+  $("searchInput")?.addEventListener("input", (e) => {
+    searchQuery = e.target.value || "";
+    renderCatalog();
   });
 
-  const uploadForm = document.getElementById("upload-form");
-  if (uploadForm) {
-    uploadForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const wrap = document.getElementById("upload-progress-wrap");
-      const bar = document.getElementById("upload-progress-bar");
-      const txt = document.getElementById("upload-progress-text");
-      const submitBtn = document.getElementById("btn-submit-upload");
-      const formData = new FormData(uploadForm);
+  $("headerListBtn")?.addEventListener("click", () => {
+    if (!isConnected()) {
+      promptLogin(t("login_mylist_msg"));
+      return;
+    }
+    activeCategory = "__mylist__";
+    renderCategoryNav();
+    renderCatalog();
+  });
 
-      const xhr = new XMLHttpRequest();
-      xhr.open("POST", "/api/upload");
-      if (wrap) wrap.classList.remove("hidden");
-      if (submitBtn) submitBtn.disabled = true;
+  $("openLoginBtn")?.addEventListener("click", () => promptLogin());
+  $("closeLoginBtn")?.addEventListener("click", () => { $("loginModal").hidden = true; });
+  $("closeLoginBackdrop")?.addEventListener("click", () => { $("loginModal").hidden = true; });
 
-      xhr.upload.onprogress = (ev) => {
-        if (ev.lengthComputable) {
-          const pct = Math.round((ev.loaded / ev.total) * 100);
-          if (bar) bar.style.width = pct + "%";
-          if (txt) txt.textContent = pct + " %";
-        }
-      };
+  $("togglePwdBtn")?.addEventListener("click", () => {
+    const inp = $("passwordInput");
+    if (!inp) return;
+    const isPwd = inp.type === "password";
+    inp.type = isPwd ? "text" : "password";
+    $("togglePwdBtn").textContent = isPwd ? t("btn_hide") : t("btn_show");
+  });
 
-      xhr.onload = () => {
-        if (submitBtn) submitBtn.disabled = false;
-        if (xhr.status >= 200 && xhr.status < 300) {
-          uploadForm.reset();
-          if (wrap) wrap.classList.add("hidden");
-          if (bar) bar.style.width = "0%";
-          closeUpload();
-          loadCatalog();
-        } else if (txt) {
-          txt.textContent = "Erreur " + xhr.status;
-        }
-      };
+  $("loginForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errBox = $("loginError");
+    const btn = $("loginSubmitBtn");
+    errBox.hidden = true;
+    if (btn) btn.disabled = true;
 
-      xhr.onerror = () => {
-        if (submitBtn) submitBtn.disabled = false;
-        if (txt) txt.textContent = "Erreur réseau";
-      };
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: $("usernameInput").value.trim(),
+          password: $("passwordInput").value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.authenticated) {
+        errBox.textContent = data?.error || t("login_invalid");
+        errBox.hidden = false;
+      } else {
+        currentUser = data.user;
+        $("loginForm").reset();
+        $("loginModal").hidden = true;
+        syncModeUI();
+        await loadCatalog();
+      }
+    } catch {
+      errBox.textContent = t("login_network_err");
+      errBox.hidden = false;
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
 
-      xhr.send(formData);
-    });
-  }
+  $("logoutBtn")?.addEventListener("click", async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {}
+    currentUser = null;
+    syncModeUI();
+    await loadCatalog();
+  });
+
+  $("closePlayerBtn")?.addEventListener("click", closePlayer);
+  $("closePlayerBackdrop")?.addEventListener("click", closePlayer);
+  $("heroFavBtn")?.addEventListener("click", () => {
+    if (heroVideo) toggleMyList(heroVideo.id);
+  });
+  $("playerFavBtn")?.addEventListener("click", () => {
+    if (activeVideo) toggleMyList(activeVideo.id);
+  });
+
+  $("btnHls")?.addEventListener("click", () => startStream("hls"));
+  $("btnDash")?.addEventListener("click", () => startStream("dash"));
+  $("subtitleSelect")?.addEventListener("change", applySubtitleSelection);
+  $("qualitySelect")?.addEventListener("change", (e) => {
+    const val = Number(e.target.value);
+    if (hlsInstance) hlsInstance.currentLevel = val;
+  });
+
+  $("vttFileInput")?.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (customBlobVttUrl) URL.revokeObjectURL(customBlobVttUrl);
+    customBlobVttUrl = URL.createObjectURL(file);
+    if (activeVideo) setupSubtitles(activeVideo);
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (!$("playerModal").hidden) closePlayer();
+      if (!$("loginModal").hidden) $("loginModal").hidden = true;
+    }
+  });
 
   applyLanguage(currentLang);
-  loadCatalog();
+  await fetchSession();
+  await loadCatalog();
 });
