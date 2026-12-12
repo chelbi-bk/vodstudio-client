@@ -1,777 +1,405 @@
-let currentUser = null;
+const I18N = {
+  fr: {
+    page_title: "VOD Studio - Plateforme Open Source",
+    btn_import_video: "+ Importer une vidéo",
+    btn_import_short: "Importer une vidéo",
+    nav_directus: "Directus (MAM/CMS)",
+    nav_storage: "SeaweedFS (Stockage)",
+    search_placeholder: "Rechercher un titre, une catégorie...",
+    all_categories: "Toutes",
+    other_category: "Autres",
+    status_published: "Publié",
+    status_draft: "Brouillon",
+    empty_title: "Votre catalogue VOD est vide",
+    empty_desc: "Importez votre première vidéo (.mp4, .mov, .mkv) pour lancer automatiquement le pipeline FFmpeg + Shaka Packager (HLS & DASH).",
+    player_title: "Lecture",
+    protocol_title: "Protocole de streaming",
+    player_init: "Initialisation du lecteur ABR...",
+    upload_modal_title: "Importer un fichier Master",
+    label_title: "Titre",
+    ph_title: "Ex: Court-métrage 4K",
+    label_category: "Catégorie",
+    ph_category: "Ex: Film, Série, Conférence",
+    label_description: "Description",
+    ph_description: "Synopsis ou notes éditoriales...",
+    label_file: "Fichier vidéo source (MP4, MOV, MKV)",
+    btn_cancel: "Annuler",
+    btn_submit_upload: "Lancer l'Ingest & Transcodage"
+  },
+  en: {
+    page_title: "VOD Studio - Open Source Platform",
+    btn_import_video: "+ Import Video",
+    btn_import_short: "Import Video",
+    nav_directus: "Directus (MAM/CMS)",
+    nav_storage: "SeaweedFS (Storage)",
+    search_placeholder: "Search a title, a category...",
+    all_categories: "All",
+    other_category: "Other",
+    status_published: "Published",
+    status_draft: "Draft",
+    empty_title: "Your VOD catalog is empty",
+    empty_desc: "Import your first video (.mp4, .mov, .mkv) to automatically start the FFmpeg + Shaka Packager pipeline (HLS & DASH).",
+    player_title: "Now Playing",
+    protocol_title: "Streaming protocol",
+    player_init: "Initializing ABR player...",
+    upload_modal_title: "Import Master File",
+    label_title: "Title",
+    ph_title: "Ex: 4K Short Film",
+    label_category: "Category",
+    ph_category: "Ex: Movie, Series, Talk",
+    label_description: "Description",
+    ph_description: "Synopsis or editorial notes...",
+    label_file: "Source video file (MP4, MOV, MKV)",
+    btn_cancel: "Cancel",
+    btn_submit_upload: "Start Ingest & Transcode"
+  },
+  es: {
+    page_title: "VOD Studio - Plataforma Open Source",
+    btn_import_video: "+ Importar vídeo",
+    btn_import_short: "Importar vídeo",
+    nav_directus: "Directus (MAM/CMS)",
+    nav_storage: "SeaweedFS (Almacenamiento)",
+    search_placeholder: "Buscar un título, una categoría...",
+    all_categories: "Todas",
+    other_category: "Otros",
+    status_published: "Publicado",
+    status_draft: "Borrador",
+    empty_title: "Tu catálogo VOD está vacío",
+    empty_desc: "Importa tu primer vídeo (.mp4, .mov, .mkv) para iniciar automáticamente el pipeline FFmpeg + Shaka Packager (HLS y DASH).",
+    player_title: "Reproducción",
+    protocol_title: "Protocolo de streaming",
+    player_init: "Inicializando reproductor ABR...",
+    upload_modal_title: "Importar archivo maestro",
+    label_title: "Título",
+    ph_title: "Ej: Cortometraje 4K",
+    label_category: "Categoría",
+    ph_category: "Ej: Película, Serie, Conferencia",
+    label_description: "Descripción",
+    ph_description: "Sinopsis o notas editoriales...",
+    label_file: "Archivo de vídeo original (MP4, MOV, MKV)",
+    btn_cancel: "Cancelar",
+    btn_submit_upload: "Iniciar ingestión y transcodificación"
+  },
+  it: {
+    page_title: "VOD Studio - Piattaforma Open Source",
+    btn_import_video: "+ Importa video",
+    btn_import_short: "Importa video",
+    nav_directus: "Directus (MAM/CMS)",
+    nav_storage: "SeaweedFS (Archiviazione)",
+    search_placeholder: "Cerca un titolo, una categoria...",
+    all_categories: "Tutte",
+    other_category: "Altro",
+    status_published: "Pubblicato",
+    status_draft: "Bozza",
+    empty_title: "Il tuo catalogo VOD è vuoto",
+    empty_desc: "Importa il tuo primo video (.mp4, .mov, .mkv) per avviare automaticamente la pipeline FFmpeg + Shaka Packager (HLS e DASH).",
+    player_title: "Riproduzione",
+    protocol_title: "Protocollo di streaming",
+    player_init: "Inizializzazione player ABR...",
+    upload_modal_title: "Importa file master",
+    label_title: "Titolo",
+    ph_title: "Es: Cortometraggio 4K",
+    label_category: "Categoria",
+    ph_category: "Es: Film, Serie, Conferenza",
+    label_description: "Descrizione",
+    ph_description: "Sinossi o note editoriali...",
+    label_file: "File video sorgente (MP4, MOV, MKV)",
+    btn_cancel: "Annulla",
+    btn_submit_upload: "Avvia ingestione e transcodifica"
+  }
+};
+
+let currentLang = localStorage.getItem("vod_lang") || "fr";
+if (!I18N[currentLang]) currentLang = "fr";
+
+function t(key) {
+  return (I18N[currentLang] && I18N[currentLang][key]) || I18N.fr[key] || key;
+}
+
+function applyLanguage(lang) {
+  currentLang = I18N[lang] ? lang : "fr";
+  localStorage.setItem("vod_lang", currentLang);
+  document.documentElement.lang = currentLang;
+  document.title = t("page_title");
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    el.textContent = t(key);
+  });
+
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-placeholder");
+    el.setAttribute("placeholder", t(key));
+  });
+
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-title");
+    el.setAttribute("title", t(key));
+  });
+
+  document.querySelectorAll("#lang-switcher .lang-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-lang") === currentLang);
+  });
+
+  if (typeof renderCategoryFilters === "function") renderCategoryFilters();
+  if (typeof renderCatalog === "function") renderCatalog();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("#lang-switcher .lang-btn").forEach((btn) => {
+    btn.addEventListener("click", () => applyLanguage(btn.getAttribute("data-lang")));
+  });
+  applyLanguage(currentLang);
+});
+
+const gridEl = document.getElementById('catalog-grid');
+const emptyEl = document.getElementById('empty-state');
+const searchInput = document.getElementById('search-input');
+const categoryFiltersEl = document.getElementById('category-filters');
+
+const playerModal = document.getElementById('player-modal');
+const playerTitle = document.getElementById('player-title');
+const playerMeta = document.getElementById('player-meta');
+const playerDesc = document.getElementById('player-description');
+const playerStats = document.getElementById('player-stats');
+const protocolSelect = document.getElementById('protocol-select');
+const videoEl = document.getElementById('video-player');
+const videoContainer = document.getElementById('video-container');
+
+const uploadModal = document.getElementById('upload-modal');
+const uploadForm = document.getElementById('upload-form');
+const uploadProgressWrap = document.getElementById('upload-progress-wrap');
+const uploadProgressBar = document.getElementById('upload-progress-bar');
+const uploadProgressText = document.getElementById('upload-progress-text');
+const submitUploadBtn = document.getElementById('btn-submit-upload');
+
 let allVideos = [];
-let activeTheme = 'all';
-let searchQuery = '';
-let featuredVideo = null;
-let activeVideo = null;
-let activeProtocol = 'hls';
-let hlsInstance = null;
-let dashInstance = null;
-let progressTimer = null;
-let customBlobVttUrl = null;
-
-const $ = (id) => document.getElementById(id);
-
-function isConnected() {
-  return Boolean(currentUser && currentUser.username);
-}
-
-function promptLogin(reasonMsg) {
-  $('loginContextMsg').textContent =
-    reasonMsg || 'Connectez-vous pour accéder à la lecture HD, à Ma Liste et à la reprise automatique.';
-  $('loginError').hidden = true;
-  $('loginModal').hidden = false;
-  $('usernameInput').focus();
-}
-
-function getListStorageKey() {
-  return `tnvod_mylist_user_${currentUser.username}`;
-}
-
-function getProgressStorageKey() {
-  return `tnvod_progress_user_${currentUser.username}`;
-}
-
-function readListIds() {
-  if (!isConnected()) return [];
-  try {
-    const raw = JSON.parse(localStorage.getItem(getListStorageKey()) || '[]');
-    if (!Array.isArray(raw)) return [];
-    return [...new Set(raw.map((id) => String(id).trim()).filter(Boolean))];
-  } catch {
-    return [];
-  }
-}
-
-function writeListIds(ids) {
-  if (!isConnected()) return [];
-  const clean = [...new Set(ids.map((id) => String(id).trim()).filter(Boolean))];
-  localStorage.setItem(getListStorageKey(), JSON.stringify(clean));
-  return clean;
-}
-
-function isInMyList(videoId) {
-  if (!isConnected() || !videoId) return false;
-  return readListIds().includes(String(videoId));
-}
-
-function toggleMyListItem(videoId) {
-  if (!isConnected()) {
-    promptLogin('Connectez-vous pour enregistrer des programmes dans Ma Liste.');
-    return;
-  }
-  if (!videoId) return;
-  const target = String(videoId);
-  const current = readListIds();
-  const next = current.includes(target)
-    ? current.filter((id) => id !== target)
-    : [...current, target];
-  writeListIds(next);
-  syncAllListIndicators();
-  renderCatalog();
-}
-
-function getWatchProgressMap() {
-  if (!isConnected()) return {};
-  try {
-    return JSON.parse(localStorage.getItem(getProgressStorageKey()) || '{}');
-  } catch {
-    return {};
-  }
-}
-
-function getVideoProgress(videoId) {
-  if (!isConnected()) return null;
-  return getWatchProgressMap()[String(videoId)] || null;
-}
-
-function saveVideoProgress(videoId, currentTime, duration) {
-  if (!isConnected() || !videoId || !Number.isFinite(currentTime) || currentTime < 5) return;
-  const key = String(videoId);
-  const map = getWatchProgressMap();
-  if (duration > 0 && currentTime / duration >= 0.96) {
-    delete map[key];
-  } else {
-    map[key] = {
-      time: Math.floor(currentTime),
-      duration: Math.floor(duration || 0),
-      updatedAt: Date.now(),
-    };
-  }
-  localStorage.setItem(getProgressStorageKey(), JSON.stringify(map));
-}
-
-function formatClock(sec) {
-  const s = Math.max(0, Math.floor(Number(sec || 0)));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const r = s % 60;
-  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
-  return `${m}:${String(r).padStart(2, '0')}`;
-}
+let activeCategory = 'Toutes';
+let currentVideo = null;
+let shakaPlayer = null;
+let statsInterval = null;
+let pollInterval = null;
 
 function formatDuration(sec) {
-  const s = Number(sec || 0);
-  if (!s) return 'HD';
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
-  return `${m} min`;
+  if (!sec || isNaN(sec)) return '--:--';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-function syncModeUI() {
-  const connected = isConnected();
-  document.body.classList.toggle('mode-member', connected);
-  document.body.classList.toggle('mode-guest', !connected);
-
-  const badge = $('sessionStatusBadge');
-  const loginBtn = $('openLoginBtn');
-  const logoutBtn = $('logoutBtn');
-  const listCounterBtn = $('headerListBtn');
-
-  if (connected) {
-    badge.textContent = currentUser.name || currentUser.username;
-    badge.className = 'session-pill connected';
-    loginBtn.hidden = true;
-    logoutBtn.hidden = false;
-    listCounterBtn.classList.remove('locked-feature');
-  } else {
-    badge.textContent = 'Aperçu';
-    badge.className = 'session-pill guest';
-    loginBtn.hidden = false;
-    logoutBtn.hidden = true;
-    listCounterBtn.classList.add('locked-feature');
-
-    if (activeTheme === '__mylist__') {
-      activeTheme = 'all';
-    }
-  }
-}
-
-function syncButtonListState(btn, inList) {
-  if (!btn) return;
-  if (!isConnected()) {
-    btn.textContent = '+ Ma Liste (Connexion)';
-    btn.classList.remove('active-fav');
-    return;
-  }
-  btn.textContent = inList ? '✓ Dans Ma Liste' : '+ Ma Liste';
-  btn.classList.toggle('active-fav', inList);
-}
-
-function syncAllListIndicators() {
-  const connected = isConnected();
-  const ids = readListIds();
-  const countEl = $('headerListCount');
-  if (countEl) countEl.textContent = connected ? String(ids.length) : '—';
-
-  const headerBtn = $('headerListBtn');
-  if (headerBtn) headerBtn.classList.toggle('active', connected && activeTheme === '__mylist__');
-
-  syncButtonListState($('heroFavBtn'), isInMyList(featuredVideo?.id));
-  syncButtonListState($('playerFavBtn'), isInMyList(activeVideo?.id));
-
-  document.querySelectorAll('[data-list-toggle-id]').forEach((btn) => {
-    const vid = String(btn.dataset.listToggleId);
-    const saved = connected && ids.includes(vid);
-    btn.textContent = !connected ? 'Connexion' : saved ? '✓ Dans Ma Liste' : '+ Ma Liste';
-    btn.classList.toggle('saved', saved);
-  });
-}
-
-async function refreshSession() {
+async function fetchCatalog() {
   try {
-    const res = await fetch('/api/auth/me', { cache: 'no-store' });
-    const data = await res.json();
-    currentUser = data.authenticated && data.user ? data.user : null;
-  } catch {
-    currentUser = null;
-  }
-  syncModeUI();
-}
+    const res = await fetch('/api/videos?_t=' + Date.now(), { cache: 'no-store' });
+    const json = await res.json();
+    allVideos = json.data || [];
+    renderFilters();
+    renderCatalog();
 
-async function loadCatalog() {
-  const res = await fetch('/api/videos', { cache: 'no-store' });
-  const payload = await res.json();
-  allVideos = Array.isArray(payload.data)
-    ? payload.data.map((v) => ({ ...v, id: String(v.id), category: v.category || 'Sélection Tunisie' }))
-    : [];
-  buildThemeNav();
-  renderCatalog();
-  syncAllListIndicators();
-}
-
-function buildThemeNav() {
-  const nav = $('categoryNav');
-  const themes = [...new Set(allVideos.map((v) => v.category).filter(Boolean))];
-  nav.innerHTML = '';
-
-  const addBtn = (label, value) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `nav-btn ${activeTheme === value ? 'active' : ''}`;
-    btn.textContent = label;
-    btn.onclick = () => {
-      if (value === '__mylist__' && !isConnected()) {
-        promptLogin('Connectez-vous pour consulter votre liste personnelle.');
-        return;
-      }
-      activeTheme = value;
-      buildThemeNav();
-      renderCatalog();
-      syncAllListIndicators();
-    };
-    nav.appendChild(btn);
-  };
-
-  addBtn('Tous les thèmes', 'all');
-  if (isConnected()) {
-    addBtn('Ma Liste', '__mylist__');
-  }
-  themes.forEach((t) => addBtn(t, t));
-}
-
-function setHero(video) {
-  featuredVideo = video;
-  if (!video) {
-    $('heroTitle').textContent = 'Grille TN•VOD prête';
-    $('heroDesc').textContent = 'Aucun programme disponible dans ce filtre.';
-    $('heroPlayBtn').textContent = 'Regarder';
-    $('heroResumeBadge').hidden = true;
-    syncAllListIndicators();
-    return;
-  }
-  $('heroPlayBtn').textContent = isConnected() ? 'Regarder' : 'Regarder l’extrait (30s)';
-  $('heroTitle').textContent = video.title || 'Programme';
-  $('heroDesc').textContent = video.description || 'Programme disponible en streaming adaptatif HD.';
-  $('heroCategory').textContent = video.category || 'Sélection Tunisie';
-  $('heroDuration').textContent = `${formatDuration(video.duration)} • HLS & DASH`;
-  if (video.thumbnail_url) {
-    $('heroBg').style.backgroundImage = `url("${video.thumbnail_url}")`;
-  }
-
-  const prog = getVideoProgress(video.id);
-  const badge = $('heroResumeBadge');
-  if (isConnected() && prog && prog.time > 5) {
-    badge.textContent = `Reprendre à ${formatClock(prog.time)}`;
-    badge.hidden = false;
-  } else {
-    badge.hidden = true;
-  }
-  syncAllListIndicators();
-}
-
-function createVideoCard(v) {
-  const card = document.createElement('article');
-  const isMystery = Boolean(v.mystery && !isConnected());
-  card.className = `video-card${isMystery ? ' is-mystery' : ''}`;
-  const connected = isConnected();
-  const prog = getVideoProgress(v.id);
-  const pct =
-    connected && prog && prog.duration > 0
-      ? Math.min(100, Math.round((prog.time / prog.duration) * 100))
-      : connected && prog && prog.time > 5
-      ? 35
-      : 0;
-  const saved = isInMyList(v.id);
-
-  card.innerHTML = `
-    <div class="thumb-box">
-      <img src="${v.thumbnail_url || ''}" alt="${(v.title || '').replace(/"/g, '&quot;')}" loading="lazy" />
-      <span class="quality-pill">${connected ? 'TN•HD' : isMystery ? 'EXCLUSIF' : 'EXTRAIT'}</span>
-      ${v.duration ? `<span class="duration-pill">${formatDuration(v.duration)}</span>` : ''}
-      ${
-        isMystery
-          ? `<div class="mystery-veil"><span class="mystery-tag">Contenu verrouillé</span><span class="mystery-sub">Connectez-vous pour révéler</span></div>`
-          : ''
-      }
-      ${pct > 0 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ''}
-    </div>
-    <div class="card-body">
-      <div class="card-cat">${v.category || 'Sélection Tunisie'}</div>
-      <h3 class="card-title">${v.title || 'Programme'}</h3>
-      <p class="card-desc">${v.description || 'Diffusion adaptative haute définition.'}</p>
-      <div class="card-actions-row">
-        <span class="resume-hint">${
-          connected && prog && prog.time > 5
-            ? `Reprise ${formatClock(prog.time)}`
-            : connected
-            ? 'Lecture HD'
-            : isMystery
-            ? 'Réservé aux membres'
-            : 'Extrait 30s'
-        }</span>
-        <button type="button" class="fav-mini-btn ${saved ? 'saved' : ''}" data-list-toggle-id="${v.id}">${
-          !connected ? 'Débloquer' : saved ? '✓ Dans Ma Liste' : '+ Ma Liste'
-        }</button>
-      </div>
-    </div>
-  `;
-
-  const toggleBtn = card.querySelector('[data-list-toggle-id]');
-  toggleBtn.addEventListener('click', (ev) => {
-    ev.stopPropagation();
-    if (!connected) {
-      promptLogin('Connectez-vous pour révéler tout le catalogue et gérer Ma Liste.');
-      return;
+    const hasProcessing = allVideos.some((v) => v.status === 'processing');
+    if (hasProcessing && !pollInterval) {
+      pollInterval = setInterval(fetchCatalog, 4000);
+    } else if (!hasProcessing && pollInterval) {
+      clearInterval(pollInterval);
+      pollInterval = null;
     }
-    toggleMyListItem(v.id);
-  });
-
-  card.onclick = () => openPlayer(v);
-  return card;
+  } catch (err) {
+    console.error('Erreur chargement catalogue:', err);
+  }
 }
 
-function renderShelf(title, items, container) {
-  if (!items.length) return;
-  const shelf = document.createElement('section');
-  shelf.innerHTML = `
-    <div class="shelf-header">
-      <h2 class="shelf-title">${title}</h2>
-      <span class="shelf-count">${items.length} programme${items.length > 1 ? 's' : ''}</span>
-    </div>
-    <div class="cards-grid"></div>
-  `;
-  const grid = shelf.querySelector('.cards-grid');
-  items.forEach((v) => grid.appendChild(createVideoCard(v)));
-  container.appendChild(shelf);
+function renderFilters() {
+  const categories = ['Toutes', ...new Set(allVideos.map((v) => v.category || 'Autres'))];
+  categoryFiltersEl.innerHTML = '';
+  categories.forEach((cat) => {
+    const btn = document.createElement('button');
+    btn.className = `pill ${cat === activeCategory ? 'active' : ''}`;
+    btn.textContent = cat;
+    btn.onclick = () => {
+      activeCategory = cat;
+      renderFilters();
+      renderCatalog();
+    };
+    categoryFiltersEl.appendChild(btn);
+  });
 }
 
 function renderCatalog() {
-  const q = searchQuery.trim().toLowerCase();
-  const connected = isConnected();
-  const listIds = readListIds();
-  const progressMap = getWatchProgressMap();
-
-  const matchesSearch = (v) =>
-    !q ||
-    (v.title || '').toLowerCase().includes(q) ||
-    (v.description || '').toLowerCase().includes(q) ||
-    (v.category || '').toLowerCase().includes(q);
-
-  const byId = new Map(allVideos.map((v) => [String(v.id), v]));
-  const myListVideos = connected
-    ? listIds.map((id) => byId.get(String(id))).filter((v) => Boolean(v) && matchesSearch(v))
-    : [];
-
-  const continueWatching = connected
-    ? allVideos
-        .filter((v) => (progressMap[String(v.id)]?.time || 0) > 5 && matchesSearch(v))
-        .sort((a, b) => (progressMap[String(b.id)]?.updatedAt || 0) - (progressMap[String(a.id)]?.updatedAt || 0))
-    : [];
-
-  const container = $('catalogContainer');
-  container.innerHTML = '';
-
-  if (activeTheme === '__mylist__' && connected) {
-    setHero(myListVideos[0] || allVideos[0] || null);
-    if (!myListVideos.length) {
-      container.innerHTML = `<div class="empty-state">Votre liste est vide. Cliquez sur <strong>+ Ma Liste</strong> sur un programme pour l'ajouter ici.</div>`;
-      return;
-    }
-    renderShelf('Ma Liste', myListVideos, container);
-    return;
-  }
-
-  if (activeTheme !== 'all') {
-    const themeItems = allVideos.filter((v) => v.category === activeTheme && matchesSearch(v));
-    setHero(themeItems[0] || allVideos[0] || null);
-    if (!themeItems.length) {
-      container.innerHTML = `<div class="empty-state">Aucun programme trouvé dans ce thème.</div>`;
-      return;
-    }
-    renderShelf(activeTheme, themeItems, container);
-    return;
-  }
-
-  const searchedAll = allVideos.filter(matchesSearch);
-  setHero(continueWatching[0] || searchedAll[0] || null);
-
-  if (!searchedAll.length) {
-    container.innerHTML = `<div class="empty-state">Aucun programme ne correspond à votre recherche.</div>`;
-    return;
-  }
-
-  if (!q && connected) {
-    renderShelf('Reprendre la lecture', continueWatching, container);
-    renderShelf('Ma Liste', myListVideos, container);
-  }
-
-  const themes = [...new Set(searchedAll.map((v) => v.category || 'Sélection Tunisie'))];
-  themes.forEach((themeName) => {
-    const group = searchedAll.filter((v) => (v.category || 'Sélection Tunisie') === themeName);
-    renderShelf(themeName, group, container);
+  const q = searchInput.value.trim().toLowerCase();
+  const filtered = allVideos.filter((v) => {
+    const matchCat = activeCategory === 'Toutes' || (v.category || 'Autres') === activeCategory;
+    const matchQuery =
+      !q ||
+      (v.title || '').toLowerCase().includes(q) ||
+      (v.description || '').toLowerCase().includes(q) ||
+      (v.category || '').toLowerCase().includes(q);
+    return matchCat && matchQuery;
   });
 
-  if (!connected) {
-    const wall = document.createElement('div');
-    wall.className = 'suspense-wall';
-    wall.innerHTML = `
-      <div class="suspense-wall-copy">
-        <h3>Envie de découvrir la suite de la grille TN•VOD ?</h3>
-        <p>Vous visualisez actuellement un aperçu limité. Connectez-vous pour révéler tous les programmes cachés, lancer la diffusion HD et enregistrer vos favoris.</p>
-      </div>
-      <button type="button" class="btn-play" id="wallUnlockBtn">Débloquer tout le catalogue</button>
-    `;
-    wall.querySelector('#wallUnlockBtn').addEventListener('click', () => {
-      promptLogin('Connectez-vous pour débloquer l’intégralité des programmes TN•VOD.');
+  if (allVideos.length === 0) {
+    gridEl.innerHTML = '';
+    emptyEl.classList.remove('hidden');
+    return;
+  }
+  emptyEl.classList.add('hidden');
+
+  gridEl.innerHTML = filtered
+    .map((v) => {
+      const statusLabel =
+        v.status === 'published'
+          ? 'Publié'
+          : v.status === 'processing'
+          ? `Transcodage ${v.progress || 0}%`
+          : v.status === 'error'
+          ? 'Erreur'
+          : v.status;
+
+      const renditions = Array.isArray(v.renditions) ? v.renditions.join(' / ') : '';
+
+      return `
+        <article class="card">
+          <div class="thumb-wrap" data-id="${v.id}">
+            ${
+              v.thumbnail_url
+                ? `<img src="${v.thumbnail_url}" alt="${v.title}" loading="lazy" />`
+                : `<span class="muted">${v.status === 'processing' ? 'Encodage en cours...' : 'Aperçu indisponible'}</span>`
+            }
+            <span class="status-badge status-${v.status}">${statusLabel}</span>
+            ${v.duration ? `<span class="duration-badge">${formatDuration(v.duration)}</span>` : ''}
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">${v.title}</h3>
+            <div class="card-meta">
+              <span>${v.category || 'Autres'}</span>
+              ${v.resolution ? `<span>• ${v.resolution}</span>` : ''}
+              ${renditions ? `<span>• ABR: ${renditions}</span>` : ''}
+            </div>
+            ${v.description ? `<p class="card-desc">${v.description}</p>` : ''}
+            ${v.error_log ? `<p class="card-error">${v.error_log}</p>` : ''}
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+
+  document.querySelectorAll('.thumb-wrap').forEach((el) => {
+    el.onclick = () => {
+      const vid = allVideos.find((item) => item.id === el.dataset.id);
+      if (vid && vid.status === 'published') openPlayer(vid);
+    };
+  });
+}
+
+async function initShaka() {
+  shaka.polyfill.installAll();
+  if (!shaka.Player.isBrowserSupported()) {
+    alert('Votre navigateur ne supporte pas Shaka Player.');
+    return;
+  }
+  if (!shakaPlayer) {
+    shakaPlayer = new shaka.Player();
+    await shakaPlayer.attach(videoEl);
+    const ui = new shaka.ui.Overlay(shakaPlayer, videoContainer, videoEl);
+    ui.configure({
+      controlPanelElements: [
+        'play_pause', 'time_and_duration', 'spacer', 'mute', 'volume', 'quality', 'fullscreen', 'overflow_menu'
+      ],
     });
-    container.appendChild(wall);
   }
 }
 
-function setupSubtitles(video) {
-  const select = $('subtitleSelect');
-  const videoEl = $('videoEl');
-  [...videoEl.querySelectorAll('track')].forEach((t) => t.remove());
-  select.innerHTML = '<option value="off">Sous-titres : Désactivés</option>';
-
-  const tracks = Array.isArray(video?.subtitles) ? video.subtitles : [];
-  tracks.forEach((tr, i) => {
-    if (!tr.url) return;
-    const trackEl = document.createElement('track');
-    trackEl.kind = 'subtitles';
-    trackEl.label = tr.label || tr.srclang || `Piste ${i + 1}`;
-    trackEl.srclang = tr.srclang || 'fr';
-    trackEl.src = tr.url;
-    videoEl.appendChild(trackEl);
-
-    const opt = document.createElement('option');
-    opt.value = String(i);
-    opt.textContent = `CC : ${trackEl.label}`;
-    select.appendChild(opt);
-  });
-
-  if (customBlobVttUrl) {
-    const trackEl = document.createElement('track');
-    trackEl.kind = 'subtitles';
-    trackEl.label = 'Fichier .vtt local';
-    trackEl.srclang = 'fr';
-    trackEl.src = customBlobVttUrl;
-    trackEl.default = true;
-    videoEl.appendChild(trackEl);
-
-    const opt = document.createElement('option');
-    opt.value = 'custom';
-    opt.textContent = 'CC : Fichier .vtt local';
-    opt.selected = true;
-    select.appendChild(opt);
-    applySubtitleSelection('custom');
-  } else {
-    applySubtitleSelection('off');
+async function loadStream() {
+  if (!currentVideo || !shakaPlayer) return;
+  const proto = protocolSelect.value;
+  const url = proto === 'dash' ? currentVideo.dash_url : currentVideo.hls_url;
+  try {
+    await shakaPlayer.load(url);
+    playerStats.textContent = `Flux ${proto.toUpperCase()} chargé (${url})`;
+  } catch (err) {
+    playerStats.textContent = `Erreur de lecture : ${err.message || err.code}`;
   }
 }
 
-function applySubtitleSelection(val) {
-  const videoEl = $('videoEl');
-  const tracks = [...videoEl.textTracks];
-  tracks.forEach((t, idx) => {
-    const isCustom = val === 'custom' && idx === tracks.length - 1;
-    const isMatch = String(idx) === val || isCustom;
-    t.mode = isMatch ? 'showing' : 'disabled';
-  });
-}
+async function openPlayer(video) {
+  currentVideo = video;
+  playerTitle.textContent = video.title;
+  playerMeta.textContent = `${video.category || ''} • Source ${video.resolution || '-'} (${video.codec || '-'})`;
+  playerDesc.textContent = video.description || '';
+  playerModal.classList.remove('hidden');
 
-function destroyStreamers() {
-  detachPreviewGuards();
-  if (progressTimer) {
-    clearInterval(progressTimer);
-    progressTimer = null;
-  }
-  if (hlsInstance) {
-    hlsInstance.destroy();
-    hlsInstance = null;
-  }
-  if (dashInstance) {
-    dashInstance.reset();
-    dashInstance = null;
-  }
-  const video = $('videoEl');
-  video.pause();
-  video.removeAttribute('src');
-  video.load();
-}
+  await initShaka();
+  await loadStream();
 
-let previewGuardHandler = null;
-let previewSeekHandler = null;
-
-function detachPreviewGuards() {
-  const videoEl = $('videoEl');
-  if (previewGuardHandler) {
-    videoEl.removeEventListener('timeupdate', previewGuardHandler);
-    previewGuardHandler = null;
-  }
-  if (previewSeekHandler) {
-    videoEl.removeEventListener('seeking', previewSeekHandler);
-    previewSeekHandler = null;
-  }
-}
-
-function openPlayer(video) {
-  const isGuestPreview = Boolean(!isConnected() && video?.isPreview && (video.hls_url || video.dash_url));
-
-  if (!isConnected() && !isGuestPreview) {
-    promptLogin('Ce programme est réservé aux membres. Connectez-vous pour le débloquer.');
-    return;
-  }
-  if (!video.hls_url && !video.dash_url) {
-    promptLogin('Connectez-vous pour charger le flux vidéo complet.');
-    return;
-  }
-
-  detachPreviewGuards();
-  activeVideo = video;
-  const maxPreviewSec = isGuestPreview ? Number(video.previewLimit || 30) : 0;
-
-  $('playerTitle').textContent = video.title || 'Lecture';
-  $('playerBadge').textContent = isGuestPreview
-    ? `${video.category || 'Extrait'} • Aperçu ${maxPreviewSec}s`
-    : (video.category || 'Sélection Tunisie');
-  $('playerDescription').textContent = video.description || '';
-  syncAllListIndicators();
-  $('playerModal').hidden = false;
-  startStream(activeProtocol);
-
-  const videoEl = $('videoEl');
-
-  if (isGuestPreview) {
-    videoEl.currentTime = 0;
-    previewSeekHandler = () => {
-      if (videoEl.currentTime > maxPreviewSec) {
-        videoEl.currentTime = maxPreviewSec;
-      }
-    };
-    previewGuardHandler = () => {
-      const remaining = Math.max(0, Math.ceil(maxPreviewSec - videoEl.currentTime));
-      $('streamStats').textContent = `Extrait gratuit • ${remaining}s restantes`;
-      if (videoEl.currentTime >= maxPreviewSec) {
-        videoEl.pause();
-        closePlayer();
-        promptLogin(`Fin de l’extrait de ${maxPreviewSec} secondes. Connectez-vous pour regarder la vidéo complète.`);
-      }
-    };
-    videoEl.addEventListener('seeking', previewSeekHandler);
-    videoEl.addEventListener('timeupdate', previewGuardHandler);
-    return;
-  }
-
-  const prog = getVideoProgress(video.id);
-  if (prog && prog.time > 5) {
-    const seekOnce = () => {
-      if (Math.abs((videoEl.currentTime || 0) - prog.time) > 2) {
-        videoEl.currentTime = prog.time;
-      }
-      $('streamStats').textContent = `Reprise à ${formatClock(prog.time)}`;
-      videoEl.removeEventListener('loadedmetadata', seekOnce);
-    };
-    videoEl.addEventListener('loadedmetadata', seekOnce);
-  }
-
-  progressTimer = setInterval(() => {
-    if (activeVideo && !videoEl.paused && videoEl.currentTime > 5) {
-      saveVideoProgress(activeVideo.id, videoEl.currentTime, videoEl.duration);
-    }
-  }, 4000);
+  if (statsInterval) clearInterval(statsInterval);
+  statsInterval = setInterval(() => {
+    if (!shakaPlayer) return;
+    const stats = shakaPlayer.getStats();
+    const bwMbps = (stats.estimatedBandwidth / 1_000_000).toFixed(2);
+    playerStats.textContent = `Protocole: ${protocolSelect.value.toUpperCase()} | Résolution active: ${stats.width}x${stats.height} | Débit estimé: ${bwMbps} Mbps | Frames perdues: ${stats.droppedFrames}`;
+  }, 1500);
 }
 
 function closePlayer() {
-  if (activeVideo && isConnected()) {
-    const videoEl = $('videoEl');
-    saveVideoProgress(activeVideo.id, videoEl.currentTime, videoEl.duration);
-  }
-  destroyStreamers();
-  $('playerModal').hidden = true;
-  activeVideo = null;
-  renderCatalog();
-  syncAllListIndicators();
+  playerModal.classList.add('hidden');
+  if (statsInterval) clearInterval(statsInterval);
+  if (shakaPlayer) shakaPlayer.unload();
+  videoEl.pause();
+  currentVideo = null;
 }
 
-function startStream(protocol) {
-  if (!activeVideo) return;
-  activeProtocol = protocol;
-  $('btnHls').classList.toggle('active', protocol === 'hls');
-  $('btnDash').classList.toggle('active', protocol === 'dash');
+protocolSelect.addEventListener('change', loadStream);
+document.getElementById('btn-close-player').onclick = closePlayer;
 
-  if (hlsInstance) {
-    hlsInstance.destroy();
-    hlsInstance = null;
-  }
-  if (dashInstance) {
-    dashInstance.reset();
-    dashInstance = null;
-  }
+function openUpload() {
+  uploadForm.reset();
+  uploadProgressWrap.classList.add('hidden');
+  submitUploadBtn.disabled = false;
+  uploadModal.classList.remove('hidden');
+}
 
-  const video = $('videoEl');
-  const qSelect = $('qualitySelect');
-  qSelect.innerHTML = '<option value="-1">Qualité : Auto</option>';
-  setupSubtitles(activeVideo);
+function closeUpload() {
+  uploadModal.classList.add('hidden');
+}
 
-  if (protocol === 'hls') {
-    const src = activeVideo.hls_url;
-    if (window.Hls && Hls.isSupported() && src) {
-      hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: false });
-      hlsInstance.loadSource(src);
-      hlsInstance.attachMedia(video);
-      hlsInstance.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
-        data.levels.forEach((lvl, idx) => {
-          const opt = document.createElement('option');
-          opt.value = String(idx);
-          opt.textContent = `${lvl.height}p (${Math.round(lvl.bitrate / 1000)} kbps)`;
-          qSelect.appendChild(opt);
-        });
-        $('streamStats').textContent = `HLS actif • ${data.levels.length} qualités`;
-        video.play().catch(() => {
-          video.muted = true;
-          video.play().catch(() => {});
-        });
-      });
-      hlsInstance.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
-        const lvl = hlsInstance.levels[data.level];
-        if (lvl) $('streamStats').textContent = `HLS • ${lvl.height}p`;
-      });
-      hlsInstance.on(Hls.Events.ERROR, (_, data) => {
-        if (data && data.fatal && activeVideo && activeVideo.dash_url) {
-          $('streamStats').textContent = 'Bascule vers DASH...';
-          startStream('dash');
-        } else if (data && data.fatal) {
-          $('streamStats').textContent = 'Flux indisponible sur le CDN';
-        }
-      });
-    } else if (activeVideo.dash_url) {
-      startStream('dash');
-      return;
-    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = src;
-      $('streamStats').textContent = 'HLS natif';
-      video.play().catch(() => {});
+document.getElementById('btn-open-upload').onclick = openUpload;
+document.getElementById('btn-empty-upload').onclick = openUpload;
+document.getElementById('btn-close-upload').onclick = closeUpload;
+document.getElementById('btn-cancel-upload').onclick = closeUpload;
+
+uploadForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const formData = new FormData(uploadForm);
+  const xhr = new XMLHttpRequest();
+
+  uploadProgressWrap.classList.remove('hidden');
+  submitUploadBtn.disabled = true;
+
+  xhr.upload.onprogress = (evt) => {
+    if (evt.lengthComputable) {
+      const pct = Math.round((evt.loaded / evt.total) * 100);
+      uploadProgressBar.style.width = `${pct}%`;
+      uploadProgressText.textContent = `Upload vers MinIO : ${pct} %`;
     }
-  } else {
-    const src = activeVideo.dash_url;
-    if (window.dashjs && src) {
-      dashInstance = dashjs.MediaPlayer().create();
-      dashInstance.initialize(video, src, true);
-      $('streamStats').textContent = 'MPEG-DASH actif';
+  };
+
+  xhr.onload = () => {
+    if (xhr.status >= 200 && xhr.status < 300) {
+      closeUpload();
+      fetchCatalog();
     } else {
-      $('streamStats').textContent = 'Aucun flux DASH disponible';
+      uploadProgressText.textContent = `Erreur (${xhr.status}) : ${xhr.responseText}`;
+      submitUploadBtn.disabled = false;
     }
-  }
-}
+  };
 
-window.addEventListener('DOMContentLoaded', async () => {
-  $('openLoginBtn').addEventListener('click', () => promptLogin());
-  $('closeLoginBtn').addEventListener('click', () => { $('loginModal').hidden = true; });
-  $('closeLoginBackdrop').addEventListener('click', () => { $('loginModal').hidden = true; });
+  xhr.onerror = () => {
+    uploadProgressText.textContent = 'Erreur réseau pendant le transfert.';
+    submitUploadBtn.disabled = false;
+  };
 
-  $('togglePwdBtn').addEventListener('click', () => {
-    const inp = $('passwordInput');
-    inp.type = inp.type === 'password' ? 'text' : 'password';
-  });
-
-  $('loginForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const errBox = $('loginError');
-    const btn = $('loginSubmitBtn');
-    errBox.hidden = true;
-    btn.disabled = true;
-    btn.textContent = 'Connexion...';
-
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: $('usernameInput').value,
-          password: $('passwordInput').value,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        errBox.textContent = data.error || 'Échec de connexion.';
-        errBox.hidden = false;
-      } else {
-        currentUser = data.user;
-        $('loginForm').reset();
-        $('loginModal').hidden = true;
-        syncModeUI();
-        await loadCatalog();
-      }
-    } catch {
-      errBox.textContent = 'Erreur réseau.';
-      errBox.hidden = false;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Se connecter';
-    }
-  });
-
-  $('logoutBtn').addEventListener('click', async () => {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-    } catch {}
-    currentUser = null;
-    activeTheme = 'all';
-    closePlayer();
-    syncModeUI();
-    await loadCatalog();
-  });
-
-  $('headerListBtn').addEventListener('click', () => {
-    if (!isConnected()) {
-      promptLogin('Connectez-vous pour accéder à Ma Liste.');
-      return;
-    }
-    activeTheme = activeTheme === '__mylist__' ? 'all' : '__mylist__';
-    buildThemeNav();
-    renderCatalog();
-    syncAllListIndicators();
-  });
-
-  $('searchInput').addEventListener('input', (e) => {
-    searchQuery = e.target.value;
-    renderCatalog();
-    syncAllListIndicators();
-  });
-
-  $('heroPlayBtn').addEventListener('click', () => {
-    if (featuredVideo) openPlayer(featuredVideo);
-  });
-
-  $('heroFavBtn').addEventListener('click', () => {
-    if (featuredVideo) toggleMyListItem(featuredVideo.id);
-  });
-
-  $('playerFavBtn').addEventListener('click', () => {
-    if (activeVideo) toggleMyListItem(activeVideo.id);
-  });
-
-  $('subtitleSelect').addEventListener('change', (e) => {
-    applySubtitleSelection(e.target.value);
-  });
-
-  $('vttFileInput').addEventListener('change', (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (customBlobVttUrl) URL.revokeObjectURL(customBlobVttUrl);
-    customBlobVttUrl = URL.createObjectURL(file);
-    if (activeVideo) setupSubtitles(activeVideo);
-  });
-
-  $('btnHls').addEventListener('click', () => startStream('hls'));
-  $('btnDash').addEventListener('click', () => startStream('dash'));
-  $('qualitySelect').addEventListener('change', (e) => {
-    const val = Number(e.target.value);
-    if (hlsInstance) hlsInstance.currentLevel = val;
-  });
-
-  $('closePlayerBtn').addEventListener('click', closePlayer);
-  $('closePlayerBackdrop').addEventListener('click', closePlayer);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      if (!$('playerModal').hidden) closePlayer();
-      if (!$('loginModal').hidden) $('loginModal').hidden = true;
-    }
-  });
-
-  await refreshSession();
-  await loadCatalog();
+  xhr.open('POST', '/api/upload');
+  xhr.send(formData);
 });
+
+searchInput.addEventListener('input', renderCatalog);
+
+fetchCatalog();
