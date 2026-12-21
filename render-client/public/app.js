@@ -1206,3 +1206,57 @@ window.addEventListener("DOMContentLoaded", () => {
     return response;
   };
 });
+// --- Câblage commercial : boutons Acquérir sur Hero, Lecteur et Cartes ---
+const BUY_LABEL = { fr: "Acquérir", en: "License", es: "Adquirir", it: "Acquista" };
+function getBuyLabel(price) {
+  const lbl = BUY_LABEL[currentLang] || BUY_LABEL.fr;
+  return price ? `${lbl} • ${price} €` : lbl;
+}
+
+const _origRenderHero = renderHero;
+renderHero = function (video) {
+  _origRenderHero(video);
+  const buyBtn = $("heroBuyBtn");
+  if (buyBtn && video) {
+    buyBtn.textContent = getBuyLabel(video.price_eur || 150);
+    buyBtn.onclick = () => openOrderModal(video);
+  }
+};
+
+const _origOpenPlayer = openPlayer;
+openPlayer = function (video) {
+  _origOpenPlayer(video);
+  const pBuy = $("playerBuyBtn");
+  if (pBuy && video) {
+    pBuy.textContent = getBuyLabel(video.price_eur || 150);
+    pBuy.onclick = () => openOrderModal(video);
+  }
+};
+
+const _origCreateCardElement = createCardElement;
+createCardElement = function (v) {
+  const card = _origCreateCardElement(v);
+  const price = Number(v.price_eur || 150);
+
+  const poster = card.querySelector(".card-poster");
+  if (poster) {
+    const priceTag = document.createElement("span");
+    priceTag.className = "price-pill";
+    priceTag.textContent = `${price} €`;
+    poster.appendChild(priceTag);
+  }
+
+  const actions = card.querySelector(".card-actions-row");
+  if (actions) {
+    const buyBtn = document.createElement("button");
+    buyBtn.type = "button";
+    buyBtn.className = "card-buy-btn";
+    buyBtn.textContent = BUY_LABEL[currentLang] || BUY_LABEL.fr;
+    buyBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      openOrderModal(v);
+    });
+    actions.appendChild(buyBtn);
+  }
+  return card;
+};

@@ -963,3 +963,45 @@ body {
   color: var(--ink);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
+/* Boutons & badges commerciaux Archives 1966 */
+.btn-buy {
+  background: var(--sage);
+  color: #ffffff;
+  border: 0;
+  border-radius: 10px;
+  padding: 0.55rem 1rem;
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+.btn-buy:hover {
+  background: #214e42;
+}
+.btn-buy.btn-compact {
+  padding: 0.38rem 0.72rem;
+  font-size: 0.8rem;
+}
+.price-pill {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  background: var(--sage);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.16rem 0.5rem;
+  border-radius: 6px;
+}
+.card-buy-btn {
+  background: var(--sage);
+  color: #ffffff;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.32rem 0.65rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.card-buy-btn:hover {
+  background: #214e42;
+}
