@@ -4,20 +4,252 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Backoffice — Archives TV Tunisienne (1966)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
   <style>
-    .admin-wrap { max-width: 1240px; margin: 1.5rem auto; padding: 0 1rem 3rem; }
-    .admin-grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
-    @media (min-width: 960px) { .admin-grid { grid-template-columns: 420px 1fr; } }
-    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
-    .panel h2 { margin: 0 0 0.85rem; font-size: 1.05rem; }
-    .form-grid { display: grid; gap: 0.7rem; }
-    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { text-align: left; padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--border); }
-    .badge-ok { background: rgba(43,99,84,0.14); color: var(--sage); padding: 0.15rem 0.5rem; border-radius: 999px; font-weight: 700; font-size: 0.74rem; }
-    .badge-warn { background: rgba(196,87,45,0.14); color: var(--accent-dark); padding: 0.15rem 0.5rem; border-radius: 999px; font-weight: 700; font-size: 0.74rem; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    .topbar-inner,
+    .admin-wrap {
+      max-width: 1280px;
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+
+    .admin-wrap {
+      margin-top: 1.5rem;
+      margin-bottom: 3rem;
+    }
+
+    .topbar-link {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (min-width: 980px) {
+      .admin-grid {
+        grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+      }
+    }
+
+    .admin-side {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      min-width: 0;
+    }
+
+    .panel h2 {
+      margin: 0 0 1rem;
+      font-size: 1.05rem;
+      color: var(--ink);
+    }
+
+    .panel-divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 1.35rem 0 1.15rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.8rem;
+      min-width: 0;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0.7rem;
+      min-width: 0;
+    }
+
+    @media (max-width: 480px) {
+      .form-row-2 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .field input,
+    .field select,
+    .field textarea,
+    .theme-inline-input {
+      width: 100%;
+      min-width: 0;
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.56rem 0.75rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 82px;
+    }
+
+    .field select {
+      cursor: pointer;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus,
+    .theme-inline-input:focus {
+      outline: none;
+      border-color: var(--sage);
+      box-shadow: 0 0 0 3px rgba(43, 99, 84, 0.14);
+      background: var(--surface);
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 0.55rem;
+      align-items: center;
+      margin-top: 0.25rem;
+    }
+
+    .form-actions .btn-play {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .form-actions .btn-secondary,
+    .theme-inline-form .btn-secondary {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .theme-inline-form {
+      display: flex;
+      gap: 0.55rem;
+      align-items: center;
+    }
+
+    .theme-inline-input {
+      flex: 1;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      min-width: 560px;
+    }
+
+    th {
+      text-align: left;
+      padding: 0.6rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.68rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      color: var(--ink);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .empty-row td {
+      text-align: center;
+      color: var(--muted);
+      padding: 1.6rem 0.75rem;
+    }
+
+    .row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      white-space: nowrap;
+    }
+
+    .btn-del-sm {
+      width: 28px;
+      height: 28px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+    }
+
+    .badge-ok {
+      background: rgba(43, 99, 84, 0.14);
+      color: var(--sage);
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.74rem;
+      white-space: nowrap;
+    }
+
+    .badge-warn {
+      background: rgba(196, 87, 45, 0.14);
+      color: var(--accent-dark);
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.74rem;
+      white-space: nowrap;
+    }
+
+    .login-card-center {
+      max-width: 420px;
+      margin: 2rem auto;
+    }
   </style>
 </head>
 <body>
@@ -28,14 +260,14 @@
         <span class="brand-name">Backoffice <strong>Archives TV Tunisienne</strong></span>
       </a>
       <div class="topbar-right">
-        <a href="/" class="list-counter-btn">Voir la vitrine</a>
+        <a href="/" class="list-counter-btn topbar-link">Voir la vitrine</a>
         <button id="adminLogoutBtn" type="button" class="auth-btn auth-btn-logout" hidden>Se déconnecter</button>
       </div>
     </div>
   </header>
 
   <main class="admin-wrap">
-    <section id="adminLoginPanel" class="panel" style="max-width:420px;margin:2rem auto;">
+    <section id="adminLoginPanel" class="panel login-card-center">
       <h2>Connexion Backoffice</h2>
       <p class="login-sub">Accès réservé à l'équipe d'administration et de préparation des archives.</p>
       <form id="adminLoginForm" class="login-form">
@@ -58,46 +290,87 @@
           <h2>Préparer &amp; Publier une Archive</h2>
           <form id="videoForm" class="form-grid">
             <input type="hidden" id="vidId" />
-            <div class="field"><label>Titre</label><input id="vidTitle" required placeholder="Ex: Journal télévisé — 1966" /></div>
-            <div class="form-row-2">
-              <div class="field"><label>Année</label><input id="vidYear" type="number" min="1966" max="2030" value="1966" /></div>
-              <div class="field"><label>Prix licence (€)</label><input id="vidPrice" type="number" min="0" value="180" /></div>
+            <div class="field">
+              <label for="vidTitle">Titre</label>
+              <input id="vidTitle" required placeholder="Ex: Journal télévisé — 1966" />
             </div>
-            <div class="field"><label>Thème</label><input id="vidCategory" list="themesDatalist" required placeholder="Choisir ou créer un thème" /><datalist id="themesDatalist"></datalist></div>
             <div class="form-row-2">
-              <div class="field"><label>Durée (sec)</label><input id="vidDuration" type="number" min="0" value="300" /></div>
-              <div class="field"><label>Extrait gratuit (sec)</label><input id="vidPreview" type="number" min="5" value="30" /></div>
+              <div class="field">
+                <label for="vidYear">Année</label>
+                <input id="vidYear" type="number" min="1966" max="2030" value="1966" />
+              </div>
+              <div class="field">
+                <label for="vidPrice">Prix licence (€)</label>
+                <input id="vidPrice" type="number" min="0" value="180" />
+              </div>
             </div>
-            <div class="field"><label>URL Miniature</label><input id="vidThumb" type="url" placeholder="https://..." /></div>
-            <div class="field"><label>URL Flux HLS (.m3u8)</label><input id="vidHls" type="url" placeholder="https://.../master.m3u8" /></div>
-            <div class="field"><label>URL Flux DASH (.mpd)</label><input id="vidDash" type="url" placeholder="https://.../manifest.mpd" /></div>
-            <div class="field"><label>Statut</label>
-              <select id="vidStatus" class="quality-select">
+            <div class="field">
+              <label for="vidCategory">Thème</label>
+              <input id="vidCategory" list="themesDatalist" required placeholder="Choisir ou créer un thème" />
+              <datalist id="themesDatalist"></datalist>
+            </div>
+            <div class="form-row-2">
+              <div class="field">
+                <label for="vidDuration">Durée (sec)</label>
+                <input id="vidDuration" type="number" min="0" value="300" />
+              </div>
+              <div class="field">
+                <label for="vidPreview">Extrait gratuit (sec)</label>
+                <input id="vidPreview" type="number" min="5" value="30" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="vidThumb">URL Miniature</label>
+              <input id="vidThumb" type="url" placeholder="https://..." />
+            </div>
+            <div class="field">
+              <label for="vidHls">URL Flux HLS (.m3u8)</label>
+              <input id="vidHls" type="url" placeholder="https://.../master.m3u8" />
+            </div>
+            <div class="field">
+              <label for="vidDash">URL Flux DASH (.mpd)</label>
+              <input id="vidDash" type="url" placeholder="https://.../manifest.mpd" />
+            </div>
+            <div class="field">
+              <label for="vidStatus">Statut</label>
+              <select id="vidStatus">
                 <option value="published">Publié (en vente)</option>
                 <option value="draft">Brouillon (en préparation)</option>
               </select>
             </div>
-            <div class="field"><label>Description éditoriale</label><textarea id="vidDesc" rows="3"></textarea></div>
-            <div style="display:flex;gap:0.5rem;">
-              <button type="submit" class="btn-play" style="flex:1;">Enregistrer l'archive</button>
+            <div class="field">
+              <label for="vidDesc">Description éditoriale</label>
+              <textarea id="vidDesc" rows="3" placeholder="Contexte historique, intervenants, droits..."></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn-play">Enregistrer l'archive</button>
               <button type="button" id="resetVidForm" class="btn-secondary">Nouveau</button>
             </div>
           </form>
 
-          <hr style="border:0;border-top:1px solid var(--border);margin:1.25rem 0;" />
+          <hr class="panel-divider" />
           <h2>Ajouter un thème</h2>
-          <form id="themeForm" style="display:flex;gap:0.5rem;">
-            <input id="newThemeInput" type="text" placeholder="Nouveau thème..." style="flex:1;padding:0.45rem 0.7rem;border:1px solid var(--border);border-radius:9px;" required />
+          <form id="themeForm" class="theme-inline-form">
+            <input id="newThemeInput" class="theme-inline-input" type="text" placeholder="Nouveau thème..." required />
             <button type="submit" class="btn-secondary">Ajouter</button>
           </form>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:1.25rem;">
+        <div class="admin-side">
           <div class="panel">
             <h2>Catalogue des Archives (<span id="vidCount">0</span>)</h2>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Titre</th><th>Année</th><th>Thème</th><th>Prix</th><th>Statut</th><th>Actions</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Titre</th>
+                    <th>Année</th>
+                    <th>Thème</th>
+                    <th>Prix</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
                 <tbody id="videosTbody"></tbody>
               </table>
             </div>
@@ -107,7 +380,16 @@
             <h2>Commandes de licences (<span id="ordCount">0</span>)</h2>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Réf</th><th>Archive</th><th>Client</th><th>Licence</th><th>Statut</th><th>Action</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Réf</th>
+                    <th>Archive</th>
+                    <th>Client</th>
+                    <th>Licence</th>
+                    <th>Statut</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
                 <tbody id="ordersTbody"></tbody>
               </table>
             </div>
@@ -120,6 +402,14 @@
   <script>
     const $ = (id) => document.getElementById(id);
 
+    function esc(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     async function loadOverview() {
       const res = await fetch('/api/admin/overview', { cache: 'no-store' });
       if (!res.ok) {
@@ -129,31 +419,41 @@
         return;
       }
       const data = await res.json();
+      const videos = Array.isArray(data.videos) ? data.videos : [];
+      const themes = Array.isArray(data.themes) ? data.themes : [];
+      const orders = Array.isArray(data.orders) ? data.orders : [];
+
       $('adminLoginPanel').hidden = true;
       $('adminApp').hidden = false;
       $('adminLogoutBtn').hidden = false;
 
-      $('themesDatalist').innerHTML = (data.themes || []).map(t => `<option value="${t}"></option>`).join('');
-      $('vidCount').textContent = (data.videos || []).length;
-      $('ordCount').textContent = (data.orders || []).length;
+      $('themesDatalist').innerHTML = themes.map((t) => `<option value="${esc(t)}"></option>`).join('');
+      $('vidCount').textContent = String(videos.length);
+      $('ordCount').textContent = String(orders.length);
 
-      $('videosTbody').innerHTML = (data.videos || []).map(v => `
-        <tr>
-          <td><strong>${v.title}</strong></td>
-          <td>${v.year || 1966}</td>
-          <td>${v.category || ''}</td>
-          <td>${v.price_eur || 0} €</td>
-          <td><span class="${v.status === 'published' ? 'badge-ok' : 'badge-warn'}">${v.status}</span></td>
-          <td>
-            <button type="button" class="btn-secondary btn-compact" data-edit="${v.id}">Éditer</button>
-            <button type="button" class="win-btn win-btn-close" style="width:26px;height:26px;font-size:0.75rem;" data-del="${v.id}">✕</button>
-          </td>
-        </tr>
-      `).join('');
+      if (!videos.length) {
+        $('videosTbody').innerHTML = '<tr class="empty-row"><td colspan="6">Aucune archive enregistrée pour le moment.</td></tr>';
+      } else {
+        $('videosTbody').innerHTML = videos.map((v) => `
+          <tr>
+            <td><strong>${esc(v.title)}</strong></td>
+            <td>${esc(v.year || 1966)}</td>
+            <td>${esc(v.category || '')}</td>
+            <td>${esc(v.price_eur || 0)} €</td>
+            <td><span class="${v.status === 'published' ? 'badge-ok' : 'badge-warn'}">${esc(v.status)}</span></td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn-secondary btn-compact" data-edit="${esc(v.id)}">Éditer</button>
+                <button type="button" class="win-btn win-btn-close btn-del-sm" title="Supprimer" aria-label="Supprimer" data-del="${esc(v.id)}">✕</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
 
-      $('videosTbody').querySelectorAll('[data-edit]').forEach(btn => {
+      $('videosTbody').querySelectorAll('[data-edit]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const v = data.videos.find(x => String(x.id) === btn.dataset.edit);
+          const v = videos.find((x) => String(x.id) === btn.dataset.edit);
           if (!v) return;
           $('vidId').value = v.id;
           $('vidTitle').value = v.title || '';
@@ -171,7 +471,7 @@
         });
       });
 
-      $('videosTbody').querySelectorAll('[data-del]').forEach(btn => {
+      $('videosTbody').querySelectorAll('[data-del]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           if (!confirm('Supprimer cette archive ?')) return;
           await fetch('/api/admin/videos/' + encodeURIComponent(btn.dataset.del), { method: 'DELETE' });
@@ -179,20 +479,26 @@
         });
       });
 
-      $('ordersTbody').innerHTML = (data.orders || []).map(o => `
-        <tr>
-          <td><code>${o.id}</code></td>
-          <td>${o.videoTitle}</td>
-          <td>${o.buyerName || ''}<br><small>${o.buyerEmail}</small></td>
-          <td>${o.licenseType} (${o.price_eur} €)</td>
-          <td><span class="${o.status === 'delivered' ? 'badge-ok' : 'badge-warn'}">${o.status}</span></td>
-          <td>
-            <button type="button" class="btn-secondary btn-compact" data-deliver="${o.id}">Marquer livrée</button>
-          </td>
-        </tr>
-      `).join('');
+      if (!orders.length) {
+        $('ordersTbody').innerHTML = '<tr class="empty-row"><td colspan="6">Aucune commande de licence reçue.</td></tr>';
+      } else {
+        $('ordersTbody').innerHTML = orders.map((o) => `
+          <tr>
+            <td><code>${esc(o.id)}</code></td>
+            <td>${esc(o.videoTitle)}</td>
+            <td>${esc(o.buyerName || '')}<br><small>${esc(o.buyerEmail)}</small></td>
+            <td>${esc(o.licenseType)} (${esc(o.price_eur)} €)</td>
+            <td><span class="${o.status === 'delivered' ? 'badge-ok' : 'badge-warn'}">${esc(o.status)}</span></td>
+            <td>
+              <button type="button" class="btn-secondary btn-compact" data-deliver="${esc(o.id)}" ${o.status === 'delivered' ? 'disabled' : ''}>
+                ${o.status === 'delivered' ? 'Livrée' : 'Marquer livrée'}
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
 
-      $('ordersTbody').querySelectorAll('[data-deliver]').forEach(btn => {
+      $('ordersTbody').querySelectorAll('[data-deliver]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           await fetch('/api/admin/orders/' + encodeURIComponent(btn.dataset.deliver), {
             method: 'PATCH',
