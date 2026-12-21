@@ -1260,3 +1260,29 @@ createCardElement = function (v) {
   }
   return card;
 };
+// --- Accès Backoffice réservé au rôle admin ---
+const _origSyncModeUI = syncModeUI;
+syncModeUI = function () {
+  _origSyncModeUI();
+  const adminLink = $("adminPanelLink");
+  if (adminLink) {
+    adminLink.hidden = !(isConnected() && currentUser && currentUser.role === "admin");
+  }
+};
+
+window.addEventListener("DOMContentLoaded", () => {
+  const origFetch2 = window.fetch;
+  window.fetch = async (...args) => {
+    const res = await origFetch2(...args);
+    if (String(args[0]) === "/api/auth/login" && res.ok) {
+      try {
+        const clone = res.clone();
+        const data = await clone.json();
+        if (data?.authenticated && data?.user?.role === "admin") {
+          window.location.href = "/admin";
+        }
+      } catch {}
+    }
+    return res;
+  };
+});

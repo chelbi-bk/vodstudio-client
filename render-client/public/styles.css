@@ -1006,3 +1006,12 @@ body {
 .card-buy-btn:hover {
   background: #214e42;
 }
+.auth-btn-admin {
+  background: var(--ink);
+  color: #ffffff;
+  border: 0;
+  text-decoration: none;
+}
+.auth-btn-admin:hover {
+  background: #2f3b36;
+}
