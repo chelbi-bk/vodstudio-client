@@ -1124,3 +1124,85 @@ window.addEventListener("DOMContentLoaded", () => {
   // Synchroniser le dropdown après le chargement initial
   setTimeout(syncThemeSelect, 800);
 });
+// --- Inscription client & vérification email obligatoire ---
+window.addEventListener("DOMContentLoaded", () => {
+  const tabLogin = $("tabLoginBtn");
+  const tabReg = $("tabRegisterBtn");
+  const fLogin = $("loginForm");
+  const fReg = $("registerForm");
+  const resendBtn = $("resendVerifyBtn");
+
+  function switchAuthTab(mode) {
+    const isReg = mode === "register";
+    tabLogin?.classList.toggle("active", !isReg);
+    tabReg?.classList.toggle("active", isReg);
+    if (fLogin) fLogin.hidden = isReg;
+    if (fReg) fReg.hidden = !isReg;
+    if ($("loginError")) $("loginError").hidden = true;
+    if ($("registerError")) $("registerError").hidden = true;
+    if ($("registerFeedback")) $("registerFeedback").hidden = true;
+    if (resendBtn) resendBtn.hidden = true;
+  }
+
+  tabLogin?.addEventListener("click", () => switchAuthTab("login"));
+  tabReg?.addEventListener("click", () => switchAuthTab("register"));
+
+  fReg?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("registerError");
+    const ok = $("registerFeedback");
+    const btn = $("registerSubmitBtn");
+    err.hidden = true;
+    ok.hidden = true;
+    btn.disabled = true;
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: $("regName").value.trim(),
+          email: $("regEmail").value.trim(),
+          organization: $("regOrg").value.trim(),
+          password: $("regPassword").value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        err.textContent = data.error || "Erreur lors de l'inscription.";
+        err.hidden = false;
+      } else {
+        ok.textContent = data.message;
+        ok.hidden = false;
+        fReg.reset();
+      }
+    } catch {
+      err.textContent = "Erreur réseau.";
+      err.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  resendBtn?.addEventListener("click", async () => {
+    const email = $("usernameInput")?.value.trim();
+    if (!email) return;
+    resendBtn.disabled = true;
+    await fetch("/api/auth/resend-verification", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email })
+    });
+    $("loginError").textContent = "Nouvel email de confirmation envoyé. Vérifiez votre boîte de réception.";
+    resendBtn.disabled = false;
+  });
+
+  // Afficher le bouton de renvoi si la connexion échoue pour email non vérifié
+  const origFetch = window.fetch;
+  window.fetch = async (...args) => {
+    const response = await origFetch(...args);
+    if (String(args[0]) === "/api/auth/login" && response.status === 403 && resendBtn) {
+      resendBtn.hidden = false;
+    }
+    return response;
+  };
+});

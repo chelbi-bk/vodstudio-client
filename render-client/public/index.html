@@ -84,33 +84,62 @@
     </main>
   </div>
 
-  <!-- MODALE CONNEXION CLIENT -->
+    <!-- MODALE CONNEXION & INSCRIPTION CLIENT -->
   <div id="loginModal" class="player-modal" hidden>
     <div class="player-backdrop" id="closeLoginBackdrop"></div>
     <div class="login-modal-card">
       <div class="login-modal-head">
         <div class="brand">
           <span class="brand-mark">1966</span>
-          <span class="brand-name"><span data-i18n="login_prefix">Connexion</span> <strong>TN•VOD</strong></span>
+          <span class="brand-name">Espace Client <strong>Archives</strong></span>
         </div>
         <button type="button" id="closeLoginBtn" class="win-btn win-btn-close" aria-label="Fermer">✕</button>
       </div>
-      <p id="loginContextMsg" class="login-sub" data-i18n="login_default_msg">Connectez-vous pour accéder à la lecture HD, à Ma Liste et à la reprise automatique.</p>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="tabLoginBtn" class="auth-tab active">Se connecter</button>
+        <button type="button" id="tabRegisterBtn" class="auth-tab">Créer un compte</button>
+      </div>
+
+      <p id="loginContextMsg" class="login-sub">Connectez-vous avec votre adresse email confirmée.</p>
 
       <form id="loginForm" class="login-form" autocomplete="on">
         <div class="field">
-          <label for="usernameInput" data-i18n="label_username">Identifiant</label>
-          <input id="usernameInput" name="username" type="text" data-i18n-placeholder="ph_username" placeholder="Identifiant" required />
+          <label for="usernameInput">Adresse email</label>
+          <input id="usernameInput" name="email" type="email" placeholder="vous@organisation.com" required />
         </div>
         <div class="field">
-          <label for="passwordInput" data-i18n="label_password">Mot de passe</label>
+          <label for="passwordInput">Mot de passe</label>
           <div class="password-wrap">
-            <input id="passwordInput" name="password" type="password" data-i18n-placeholder="ph_password" placeholder="Mot de passe" required />
-            <button type="button" id="togglePwdBtn" class="eye-btn" data-i18n="btn_show">Voir</button>
+            <input id="passwordInput" name="password" type="password" placeholder="Mot de passe" required />
+            <button type="button" id="togglePwdBtn" class="eye-btn">Voir</button>
           </div>
         </div>
         <div id="loginError" class="login-error" hidden></div>
-        <button type="submit" id="loginSubmitBtn" class="btn-play btn-full" data-i18n="btn_login_submit">Se connecter</button>
+        <button type="button" id="resendVerifyBtn" class="btn-secondary btn-full" hidden>Renvoyer l'email de confirmation</button>
+        <button type="submit" id="loginSubmitBtn" class="btn-play btn-full">Se connecter</button>
+      </form>
+
+      <form id="registerForm" class="login-form" hidden>
+        <div class="field">
+          <label for="regName">Nom complet</label>
+          <input id="regName" type="text" placeholder="Votre nom" required />
+        </div>
+        <div class="field">
+          <label for="regEmail">Adresse email professionnelle</label>
+          <input id="regEmail" type="email" placeholder="vous@organisation.com" required />
+        </div>
+        <div class="field">
+          <label for="regOrg">Organisation / Média (optionnel)</label>
+          <input id="regOrg" type="text" placeholder="Chaîne, production, institution..." />
+        </div>
+        <div class="field">
+          <label for="regPassword">Mot de passe (8 caractères min.)</label>
+          <input id="regPassword" type="password" minlength="8" placeholder="Minimum 8 caractères" required />
+        </div>
+        <div id="registerFeedback" class="stream-stats" hidden></div>
+        <div id="registerError" class="login-error" hidden></div>
+        <button type="submit" id="registerSubmitBtn" class="btn-play btn-full">Créer mon compte</button>
       </form>
     </div>
   </div>
