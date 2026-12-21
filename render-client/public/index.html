@@ -3,220 +3,213 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title data-i18n="page_title">Archives TV Tunisienne (1966) — Point de vente officiel</title>
+  <title>Archives TV Tunisienne (1966) — Point de vente officiel</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
-  <script src="https://cdn.dashjs.org/v4.7.4/dash.all.min.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
-<body class="mode-guest">
-  <div id="appView" class="app-shell">
-    <header id="mainHeader" class="topbar">
-      <div class="topbar-inner">
-        <a href="#accueil" id="logoHomeLink" class="brand" data-i18n-title="home_title" title="Retour à l'accueil">
-          <span class="brand-mark">1966</span>
-          <span class="brand-name">Archives <strong>TV Tunisienne</strong></span>
-        </a>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#accueil" id="logoHomeLink" class="brand" title="Retour à l'accueil">
+        <span class="brand-mark">1966</span>
+        <span class="brand-name">Archives <strong>TV Tunisienne</strong></span>
+      </a>
 
-        <div id="topbarControls" class="topbar-controls">
-          <div class="search-box">
-            <input id="searchInput" type="search" data-i18n-placeholder="search_placeholder" placeholder="Rechercher un programme..." />
+      <div class="topbar-controls">
+        <div class="search-box">
+          <input id="searchInput" type="search" data-i18n-placeholder="search_ph" placeholder="Rechercher un titre, un code TTV-1966..." />
+        </div>
+
+        <div class="topbar-right">
+          <div id="langSwitcher" class="lang-switcher" role="group" aria-label="Langue">
+            <button type="button" class="lang-btn active" data-lang="fr">FR</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="es">ES</button>
+            <button type="button" class="lang-btn" data-lang="it">IT</button>
           </div>
 
-          <div class="topbar-right">
-            <div id="langSwitcher" class="lang-switcher" role="group" data-i18n-aria="lang_label" aria-label="Langue">
-              <button type="button" class="lang-btn active" data-lang="fr">FR</button>
-              <button type="button" class="lang-btn" data-lang="en">EN</button>
-              <button type="button" class="lang-btn" data-lang="es">ES</button>
-              <button type="button" class="lang-btn" data-lang="it">IT</button>
-            </div>
+          <button id="myOrdersBtn" type="button" class="list-counter-btn" hidden>Mes Licences</button>
+          <a id="adminPanelLink" href="/admin" class="btn-dark" hidden>Backoffice MAM</a>
+          <span id="sessionStatusBadge" class="session-pill guest">Visiteur (Extraits 30s)</span>
+          <button id="openLoginBtn" type="button" class="auth-btn auth-btn-login">Se connecter</button>
+          <button id="logoutBtn" type="button" class="auth-btn auth-btn-logout" hidden>Déconnexion</button>
+        </div>
+      </div>
+    </div>
 
-            <button id="headerListBtn" type="button" class="list-counter-btn">
-              <span data-i18n="my_list">Ma Liste</span> (<span id="headerListCount">0</span>)
-            </button>
+    <div class="subbar">
+      <div class="subbar-inner">
+        <select id="themeSelect" class="filter-select" aria-label="Thème">
+          <option value="all">Tous les thèmes</option>
+        </select>
+        <select id="decadeSelect" class="filter-select" aria-label="Décennie">
+          <option value="all">Toutes les décennies (1966–2026)</option>
+          <option value="1966-1979">1966 – 1979</option>
+          <option value="1980-1989">1980 – 1989</option>
+          <option value="1990-1999">1990 – 1999</option>
+          <option value="2000-2099">2000 et plus</option>
+        </select>
+        <select id="colorSelect" class="filter-select" aria-label="Couleur">
+          <option value="all">N&amp;B &amp; Couleur</option>
+          <option value="bw">Noir &amp; Blanc</option>
+          <option value="color">Couleur</option>
+        </select>
+      </div>
+    </div>
+  </header>
 
-            <div class="account-box">
-              <span id="sessionStatusBadge" class="session-pill guest" data-i18n="badge_guest">Aperçu</span>
-              <button id="openLoginBtn" type="button" class="auth-btn auth-btn-login" data-i18n="btn_login">Se connecter</button>
-              <a id="adminPanelLink" href="/admin" class="auth-btn auth-btn-admin" hidden>Backoffice</a>
-              <button id="logoutBtn" type="button" class="auth-btn auth-btn-logout" data-i18n="btn_logout" hidden>Se déconnecter</button>
-            </div>
-          </div>
+  <main id="accueil" class="page-container">
+    <section id="heroSection" class="hero">
+      <div id="heroBg" class="hero-bg"></div>
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <div class="hero-tags">
+          <span class="tag-live">ARCHIVES OFFICIELLES • 1966</span>
+          <span id="heroRef" class="tag-cat">Patrimoine audiovisuel</span>
+          <span id="heroSpecs" class="tag-cat">HD / 4:3 / 16:9</span>
+        </div>
+        <h1 id="heroTitle" class="hero-title">Point de vente mondial des Archives de la Télévision Tunisienne</h1>
+        <p id="heroDesc" class="hero-desc">Visionnez les extraits certifiés, repérez vos séquences à la seconde près (IN / OUT) et acquérez vos licences Masters internationales.</p>
+        <div class="hero-actions">
+          <button id="heroPlayBtn" type="button" class="btn-play" hidden>Visionner &amp; Repérer IN/OUT</button>
+          <button id="heroLoginCta" type="button" class="btn-buy">Créer un compte client</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="catalogContainer"></section>
+  </main>
+
+  <!-- MODALE LECTEUR + REPÉRAGE TIMECODE IN/OUT + CALCULATEUR DE LICENCE -->
+  <div id="playerModal" class="player-modal" hidden>
+    <div class="player-backdrop" id="closePlayerBackdrop"></div>
+    <div class="player-dialog">
+      <div class="modal-head">
+        <div>
+          <span id="playerMetaLine" class="tag-cat player-meta-line"></span>
+          <h2 id="playerTitle">Archive</h2>
+        </div>
+        <div class="player-window-actions">
+          <button type="button" id="minimizePlayerBtn" class="win-btn win-btn-min" title="Réduire en mini-lecteur">─</button>
+          <button type="button" id="closePlayerBtn" class="win-btn win-btn-close" title="Fermer">✕</button>
         </div>
       </div>
 
-            <div class="subbar">
-        <div class="subbar-inner">
-          <div class="theme-dropdown-wrap">
-            <label for="themeSelect" class="theme-label" data-i18n="themes_label">Thèmes</label>
-            <select id="themeSelect" class="theme-select" aria-label="Choisir un thème">
-              <option value="all" data-i18n="all_themes">Tous les thèmes</option>
+      <div class="player-grid">
+        <div>
+          <div class="video-stage">
+            <video id="videoEl" controls playsinline crossorigin="anonymous"></video>
+          </div>
+          <div class="timecode-bar">
+            <span id="liveTimecode" class="tc-display">TC 00:00:00</span>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+              <button type="button" id="markInBtn" class="btn-secondary btn-compact">[ Marquer IN</button>
+              <button type="button" id="markOutBtn" class="btn-secondary btn-compact">Marquer OUT ]</button>
+              <button type="button" id="resetMarksBtn" class="btn-secondary btn-compact">Tout le clip</button>
+            </div>
+          </div>
+          <p id="playerDescription" class="card-specs" style="margin-top:0.65rem;"></p>
+          <div id="streamNote" class="msg-ok" style="margin-top:0.35rem;"></div>
+        </div>
+
+        <form id="licenseForm" class="license-box">
+          <strong style="font-size:0.95rem;">Calculateur de licence Master</strong>
+          <div class="form-row-2">
+            <div class="field"><label>IN (sec)</label><input id="licIn" type="number" min="0" step="0.5" value="0" /></div>
+            <div class="field"><label>OUT (sec)</label><input id="licOut" type="number" min="1" step="0.5" value="30" /></div>
+          </div>
+          <div class="field">
+            <label>Usage</label>
+            <select id="licUsage">
+              <option value="editorial">Éditorial / Documentaire (×1.0)</option>
+              <option value="institutional">Institutionnel / Recherche (×0.85)</option>
+              <option value="digital">Digital / Streaming (×1.25)</option>
+              <option value="broadcast">Broadcast TV (×2.0)</option>
+              <option value="cinema">Cinéma (×2.5)</option>
             </select>
           </div>
-          <nav class="nav-links" id="categoryNav" data-i18n-aria="themes_label" aria-label="Thèmes"></nav>
-        </div>
+          <div class="field">
+            <label>Territoire</label>
+            <select id="licTerritory">
+              <option value="tunisia">Tunisie (×0.7)</option>
+              <option value="mena">MENA (×1.0)</option>
+              <option value="europe">Europe (×1.2)</option>
+              <option value="world" selected>Monde — hors territoires restreints (×1.6)</option>
+            </select>
+          </div>
+          <div class="field"><label>Organisation / Média</label><input id="licOrg" type="text" placeholder="Chaîne, production..." /></div>
+
+          <div class="license-price-box">
+            <div>
+              <div style="font-size:0.75rem;color:var(--muted);">Durée sélectionnée</div>
+              <strong id="licDurationTxt">30 s</strong>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:0.75rem;color:var(--muted);">Estimation licence</div>
+              <span id="licPriceTxt" class="license-total">150 €</span>
+            </div>
+          </div>
+
+          <div id="licFeedback" class="msg-ok" hidden></div>
+          <div id="licError" class="msg-error" hidden></div>
+          <button type="submit" id="licSubmitBtn" class="btn-buy btn-full">Commander cette licence Master</button>
+        </form>
       </div>
-    </header>
-
-    <main id="accueil">
-      <section id="heroSection" class="hero">
-        <div id="heroBg" class="hero-bg"></div>
-        <div class="hero-overlay"></div>
-        <div class="hero-content">
-          <div class="hero-tags">
-            <span class="tag-live" data-i18n="tag_grille">TN • GRILLE VOD</span>
-            <span id="heroCategory" class="tag-cat" data-i18n="default_theme">Thème</span>
-            <span id="heroDuration" class="tag-meta">HD</span>
-            <span id="heroResumeBadge" class="tag-resume" hidden></span>
-          </div>
-          <h1 id="heroTitle" class="hero-title" data-i18n="hero_loading">Chargement de la grille VOD...</h1>
-          <p id="heroDesc" class="hero-desc" data-i18n="hero_sub">Sélection éditoriale apaisée des programmes de la Télévision Tunisienne.</p>
-          <div class="hero-actions">
-            <button id="heroPlayBtn" type="button" class="btn-play" data-i18n="btn_watch">Regarder</button>
-            <button id="heroBuyBtn" type="button" class="btn-buy">Acquérir la licence</button><button id="heroFavBtn" type="button" class="btn-secondary">+ Ma Liste</button>
-          </div>
-        </div>
-      </section>
-
-      <section id="catalogContainer" class="catalog"></section>
-    </main>
+    </div>
   </div>
 
-    <!-- MODALE CONNEXION & INSCRIPTION CLIENT -->
+  <!-- MODALE AUTHENTIFICATION (EMAIL VÉRIFIÉ OBLIGATOIRE) -->
   <div id="loginModal" class="player-modal" hidden>
     <div class="player-backdrop" id="closeLoginBackdrop"></div>
     <div class="login-modal-card">
-      <div class="login-modal-head">
-        <div class="brand">
-          <span class="brand-mark">1966</span>
-          <span class="brand-name">Espace Client <strong>Archives</strong></span>
-        </div>
-        <button type="button" id="closeLoginBtn" class="win-btn win-btn-close" aria-label="Fermer">✕</button>
+      <div class="modal-head">
+        <div class="brand"><span class="brand-mark">1966</span><span class="brand-name">Espace Client <strong>Archives</strong></span></div>
+        <button type="button" id="closeLoginBtn" class="win-btn win-btn-close">✕</button>
       </div>
 
-      <div class="auth-tabs" role="tablist">
+      <div class="auth-tabs">
         <button type="button" id="tabLoginBtn" class="auth-tab active">Se connecter</button>
         <button type="button" id="tabRegisterBtn" class="auth-tab">Créer un compte</button>
       </div>
 
-      <p id="loginContextMsg" class="login-sub">Connectez-vous avec votre adresse email confirmée.</p>
-
-      <form id="loginForm" class="login-form" autocomplete="on">
-        <div class="field">
-          <label for="usernameInput">Adresse email</label>
-          <input id="usernameInput" name="email" type="text" placeholder="vous@organisation.com" required />
-        </div>
-        <div class="field">
-          <label for="passwordInput">Mot de passe</label>
-          <div class="password-wrap">
-            <input id="passwordInput" name="password" type="password" placeholder="Mot de passe" required />
-            <button type="button" id="togglePwdBtn" class="eye-btn">Voir</button>
-          </div>
-        </div>
-        <div id="loginError" class="login-error" hidden></div>
+      <form id="loginForm" class="form-stack">
+        <div class="field"><label for="loginEmail">Email (ou identifiant admin)</label><input id="loginEmail" type="text" required placeholder="vous@organisation.com" /></div>
+        <div class="field"><label for="loginPwd">Mot de passe</label><input id="loginPwd" type="password" required /></div>
+        <div id="loginError" class="msg-error" hidden></div>
         <button type="button" id="resendVerifyBtn" class="btn-secondary btn-full" hidden>Renvoyer l'email de confirmation</button>
-        <button type="submit" id="loginSubmitBtn" class="btn-play btn-full">Se connecter</button>
+        <button type="submit" class="btn-play btn-full">Se connecter</button>
       </form>
 
-      <form id="registerForm" class="login-form" hidden>
-        <div class="field">
-          <label for="regName">Nom complet</label>
-          <input id="regName" type="text" placeholder="Votre nom" required />
-        </div>
-        <div class="field">
-          <label for="regEmail">Adresse email professionnelle</label>
-          <input id="regEmail" type="email" placeholder="vous@organisation.com" required />
-        </div>
-        <div class="field">
-          <label for="regOrg">Organisation / Média (optionnel)</label>
-          <input id="regOrg" type="text" placeholder="Chaîne, production, institution..." />
-        </div>
-        <div class="field">
-          <label for="regPassword">Mot de passe (8 caractères min.)</label>
-          <input id="regPassword" type="password" minlength="8" placeholder="Minimum 8 caractères" required />
-        </div>
-        <div id="registerFeedback" class="stream-stats" hidden></div>
-        <div id="registerError" class="login-error" hidden></div>
-        <button type="submit" id="registerSubmitBtn" class="btn-play btn-full">Créer mon compte</button>
+      <form id="registerForm" class="form-stack" hidden>
+        <div class="field"><label for="regName">Nom complet</label><input id="regName" required /></div>
+        <div class="field"><label for="regEmail">Adresse email professionnelle</label><input id="regEmail" type="email" required /></div>
+        <div class="field"><label for="regOrg">Organisation / Média</label><input id="regOrg" /></div>
+        <div class="field"><label for="regPwd">Mot de passe (8 caractères min.)</label><input id="regPwd" type="password" minlength="8" required /></div>
+        <div id="regOk" class="msg-ok" hidden></div>
+        <div id="regErr" class="msg-error" hidden></div>
+        <button type="submit" class="btn-play btn-full">Créer mon compte vérifié</button>
       </form>
     </div>
   </div>
 
-  <!-- LECTEUR VIDÉO -->
-  <div id="playerModal" class="player-modal" hidden>
-    <div class="player-backdrop" id="closePlayerBackdrop"></div>
-    <div class="player-dialog">
-      <div class="player-header">
-        <div class="player-heading">
-          <span id="playerBadge" class="tag-cat" data-i18n="default_theme">Thème</span>
-          <h2 id="playerTitle" data-i18n="player_title">Lecture</h2>
-        </div>
-        <div class="player-window-actions">
-          <button type="button" id="minimizePlayerBtn" class="win-btn win-btn-min" data-i18n-title="btn_minimize" title="Réduire en mini-lecteur" aria-label="Réduire">─</button>
-          <button type="button" id="closePlayerBtn" class="win-btn win-btn-close" data-i18n-title="btn_close" title="Fermer" aria-label="Fermer">✕</button>
-        </div>
+  <!-- MODALE MES LICENCES & TÉLÉCHARGEMENT MASTERS -->
+  <div id="ordersModal" class="player-modal" hidden>
+    <div class="player-backdrop" id="closeOrdersBackdrop"></div>
+    <div class="player-dialog" style="max-width:860px;">
+      <div class="modal-head">
+        <h2>Mes demandes &amp; Livraisons Masters</h2>
+        <button type="button" id="closeOrdersBtn" class="win-btn win-btn-close">✕</button>
       </div>
-
-      <div class="player-toolbar">
-        <button type="button" id="playerBuyBtn" class="btn-buy btn-compact">Acquérir</button><button type="button" id="playerFavBtn" class="btn-secondary btn-compact">+ Ma Liste</button>
-        <div class="protocol-switch" role="group" data-i18n-aria="protocol_group_label" aria-label="Protocole vidéo">
-          <button type="button" id="btnHls" class="proto-btn active">HLS</button>
-          <button type="button" id="btnDash" class="proto-btn">DASH</button>
-        </div>
-        <select id="subtitleSelect" class="quality-select" data-i18n-aria="subtitles_label" aria-label="Sous-titres WebVTT">
-          <option value="off" data-i18n="subtitles_off">Sous-titres : Désactivés</option>
-        </select>
-        <label class="btn-secondary btn-compact vtt-upload-label" data-i18n-title="vtt_local_title" title="Charger un fichier .vtt local">
-          <span data-i18n="vtt_btn">CC (.vtt)</span>
-          <input type="file" id="vttFileInput" accept=".vtt,text/vtt" hidden />
-        </label>
-        <select id="qualitySelect" class="quality-select" data-i18n-aria="quality_label" aria-label="Qualité vidéo">
-          <option value="-1" data-i18n="quality_auto">Qualité : Auto</option>
-        </select>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Réf</th><th>Archive</th><th>Séquence</th><th>Usage / Territoire</th><th>Montant</th><th>Statut / Livraison</th></tr></thead>
+          <tbody id="clientOrdersBody"></tbody>
+        </table>
       </div>
-
-      <div class="video-stage">
-        <video id="videoEl" controls playsinline autoplay crossorigin="anonymous"></video>
-      </div>
-
-      <div class="player-footer">
-        <p id="playerDescription" class="player-desc"></p>
-        <div id="streamStats" class="stream-stats" data-i18n="stream_ready">Flux prêt</div>
-      </div>
-    </div>
-  </div>
-  <!-- MODALE ACQUISITION DE LICENCE -->
-  <div id="orderModal" class="player-modal" hidden>
-    <div class="player-backdrop" id="closeOrderBackdrop"></div>
-    <div class="login-modal-card">
-      <div class="login-modal-head">
-        <div class="brand">
-          <span class="brand-mark">1966</span>
-          <span class="brand-name">Acquérir l'archive</span>
-        </div>
-        <button type="button" id="closeOrderBtn" class="win-btn win-btn-close" aria-label="Fermer">✕</button>
-      </div>
-      <p id="orderVideoTitle" class="login-sub"></p>
-      <form id="orderForm" class="login-form">
-        <input type="hidden" id="orderVideoId" />
-        <input type="hidden" id="orderPrice" />
-        <div class="field"><label>Nom complet</label><input id="orderName" required placeholder="Votre nom" /></div>
-        <div class="field"><label>Email professionnel</label><input id="orderEmail" type="email" required placeholder="vous@organisation.com" /></div>
-        <div class="field"><label>Organisation / Média</label><input id="orderOrg" placeholder="Chaîne, production, institution..." /></div>
-        <div class="field">
-          <label>Type de licence</label>
-          <select id="orderLicense" class="quality-select">
-            <option value="editorial">Éditorial / Documentaire</option>
-            <option value="broadcast">Diffusion Broadcast Internationale</option>
-            <option value="institutional">Institutionnel / Recherche</option>
-          </select>
-        </div>
-        <div id="orderFeedback" class="stream-stats" hidden></div>
-        <button type="submit" class="btn-play btn-full">Confirmer la demande d'acquisition</button>
-      </form>
     </div>
   </div>
 </body>
