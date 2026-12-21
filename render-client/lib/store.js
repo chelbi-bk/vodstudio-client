@@ -403,9 +403,49 @@ export function createStore({ dataDir, schemaPath }) {
     return getOrder(id);
   }
 
+  async function recoverStalledJobs() {
+    const now = new Date().toISOString();
+    const msg = 'Interrompu par redémarrage serveur ou limite mémoire (OOM). Relancez l’ingestion du fichier.';
+    if (usePg) {
+      await pool.query(
+        "UPDATE media_jobs SET stage = 'FAILED', error_msg = $1, log_output = $1, updated_at = $2 WHERE stage NOT IN ('DONE', 'FAILED')",
+        [msg, now]
+      );
+      await pool.query(
+        "UPDATE archives SET status = 'FAILED', updated_at = $1 WHERE status IN ('INGESTING', 'PROCESSING')",
+        [now]
+      );
+      return;
+    }
+    const jobs = readLocal('jobs', []);
+    let jChanged = false;
+    for (const j of jobs) {
+      if (!['DONE', 'FAILED'].includes(j.stage)) {
+        j.stage = 'FAILED';
+        j.error_msg = msg;
+        j.log_output = msg;
+        j.updated_at = now;
+        jChanged = true;
+      }
+    }
+    if (jChanged) writeLocal('jobs', jobs);
+
+    const archives = readLocal('archives', []);
+    let aChanged = false;
+    for (const a of archives) {
+      if (['INGESTING', 'PROCESSING'].includes(a.status)) {
+        a.status = 'FAILED';
+        a.updated_at = now;
+        aChanged = true;
+      }
+    }
+    if (aChanged) writeLocal('archives', archives);
+  }
+
   return {
     mode: usePg ? 'postgresql' : 'local-json',
     init,
+    recoverStalledJobs,
     logAudit,
     listAudit,
     listThemes,

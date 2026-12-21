@@ -683,6 +683,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 await store.init();
+await store.recoverStalledJobs();
 await storage.ensureSupabaseBuckets();
 
 server.listen(PORT, () => {
