@@ -1,6 +1,6 @@
 const I18N = {
   fr: {
-    page_title: "TN•VOD — Télévision Tunisienne à la Demande",
+    page_title: "Archives TV Tunisienne (1966) — Point de vente officiel",
     home_title: "Retour à l'accueil",
     menu_label: "Ouvrir le menu",
     themes_label: "Thèmes",
@@ -65,7 +65,7 @@ const I18N = {
     wall_cta: "Se connecter pour tout débloquer"
   },
   en: {
-    page_title: "TN•VOD — Tunisian Television On Demand",
+    page_title: "Tunisian TV Archives (1966) — Official Store",
     home_title: "Back to home",
     menu_label: "Toggle menu",
     themes_label: "Topics",
@@ -130,7 +130,7 @@ const I18N = {
     wall_cta: "Sign in to unlock everything"
   },
   es: {
-    page_title: "TN•VOD — Televisión Tunecina a la Carta",
+    page_title: "Archivos TV Tunecina (1966) — Punto de venta oficial",
     home_title: "Volver al inicio",
     menu_label: "Abrir menú",
     themes_label: "Temas",
@@ -195,7 +195,7 @@ const I18N = {
     wall_cta: "Iniciar sesión para desbloquear todo"
   },
   it: {
-    page_title: "TN•VOD — Televisione Tunisina On Demand",
+    page_title: "Archivi TV Tunisina (1966) — Punto vendita ufficiale",
     home_title: "Torna alla home",
     menu_label: "Apri menu",
     themes_label: "Temi",
