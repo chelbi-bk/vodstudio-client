@@ -26,9 +26,66 @@ function runCmd(bin, args, timeoutMs = 5 * 60 * 1000) {
     proc.on('error', (err) => { clearTimeout(timer); reject(err); });
     proc.on('close', (code) => {
       clearTimeout(timer);
-      if (timedOut) reject(new Error(`${path.basename(bin)} timeout après ${Math.round(timeoutMs / 1000)}s`));
+      if (timedOut) reject(new Error(`TIMEOUT: ${path.basename(bin)} exceeded ${Math.round(timeoutMs / 1000)}s`));
       else if (code === 0) resolve({ stdout, stderr });
       else reject(new Error(`${path.basename(bin)} exit ${code}: ${stderr.slice(-600)}`));
+    });
+  });
+}
+
+function fmtSec(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+}
+
+function runFfmpegProgress(args, { durationSec, timeoutMs = 15 * 60 * 1000, onProgress }) {
+  return new Promise((resolve, reject) => {
+    const fullArgs = ['-y', '-nostdin', '-progress', 'pipe:1', '-nostats', ...args];
+    const proc = spawn(FFMPEG_BIN, fullArgs, { windowsHide: true });
+    let stderr = '';
+    let buf = '';
+    let curSpeed = '';
+    let lastReport = 0;
+    let timedOut = false;
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try { proc.kill('SIGKILL'); } catch {}
+    }, timeoutMs);
+
+    proc.stdout.on('data', (chunk) => {
+      buf += chunk.toString();
+      const lines = buf.split(/\r?\n/);
+      buf = lines.pop() || '';
+      for (const line of lines) {
+        if (line.startsWith('speed=')) curSpeed = line.slice(6).trim();
+        if (line.startsWith('out_time=')) {
+          const m = line.slice(9).trim().match(/^(\d+):(\d+):(\d+(?:\.\d+)?)/);
+          if (m && onProgress) {
+            const elapsed = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+            const now = Date.now();
+            if (now - lastReport >= 4000) {
+              lastReport = now;
+              const ratio = durationSec > 0 ? Math.min(1, elapsed / durationSec) : 0;
+              onProgress({ elapsed, ratio, speed: curSpeed });
+            }
+          }
+        }
+      }
+    });
+
+    proc.stderr.on('data', (d) => {
+      stderr += d.toString();
+      if (stderr.length > 4000) stderr = stderr.slice(-4000);
+    });
+    proc.on('error', (err) => { clearTimeout(timer); reject(err); });
+    proc.on('close', (code) => {
+      clearTimeout(timer);
+      if (timedOut) reject(new Error(`TIMEOUT: ffmpeg exceeded ${Math.round(timeoutMs / 1000)}s`));
+      else if (code === 0) resolve({ stderr });
+      else reject(new Error(`ffmpeg exit ${code}: ${stderr.slice(-600)}`));
     });
   });
 }
@@ -81,12 +138,15 @@ export function createPipeline({ store, storage, tmpDir }) {
     };
   }
 
-  async function transcodeWithOptionalWatermark(input, outputArgs, watermarkFilter, baseFilter) {
+  async function transcodeWithOptionalWatermark(input, outputArgs, watermarkFilter, baseFilter, opts) {
     try {
-      await runCmd(FFMPEG_BIN, ['-y', '-threads', '1', '-i', input, '-vf', watermarkFilter, ...outputArgs]);
+      await runFfmpegProgress(['-threads', '1', '-i', input, '-vf', watermarkFilter, ...outputArgs], opts);
       return true;
-    } catch {
-      await runCmd(FFMPEG_BIN, ['-y', '-threads', '1', '-i', input, '-vf', baseFilter, ...outputArgs]);
+    } catch (err) {
+      const msg = String(err?.message || '');
+      // Ne jamais relancer un second encodage en cas de TIMEOUT
+      if (!/drawtext|font|filter|No such/i.test(msg)) throw err;
+      await runFfmpegProgress(['-threads', '1', '-i', input, '-vf', baseFilter, ...outputArgs], opts);
       return false;
     }
   }
@@ -102,45 +162,84 @@ export function createPipeline({ store, storage, tmpDir }) {
 
       const meta = await probeVideo(tempFile);
       await store.updateArchive(archiveId, meta, 'pipeline');
-      await store.updateJob(jobId, { stage: 'STORING_MASTER', progress: 30, log_output: `Certifié: ${meta.width}x${meta.height}, ${meta.duration_sec}s, ${meta.codec}. Archivage du Master privé...` });
+      await store.updateJob(jobId, {
+        stage: 'STORING_MASTER',
+        progress: 30,
+        log_output: `Certifié: ${meta.width}x${meta.height}, ${meta.duration_sec}s, ${meta.codec}. Archivage du Master privé...`
+      });
 
       const masterObjectKey = `${archiveId}/master${ext || '.mp4'}`;
       const masterKey = await storage.putPrivateMaster(masterObjectKey, tempFile, 'video/mp4');
 
       // 1. Vignette automatique à 15 %
-      await store.updateJob(jobId, { stage: 'THUMBNAIL', progress: 45, log_output: 'Extraction de la vignette...' });
+      await store.updateJob(jobId, { stage: 'THUMBNAIL', progress: 42, log_output: 'Extraction de la vignette...' });
       const thumbLocal = path.join(workDir, 'thumb.jpg');
       const seekSec = Math.max(0.5, Math.min(meta.duration_sec * 0.15, meta.duration_sec - 0.5));
-      await runCmd(FFMPEG_BIN, ['-y', '-threads', '1', '-ss', String(seekSec.toFixed(2)), '-i', tempFile, '-frames:v', '1', '-vf', 'scale=640:-2', '-q:v', '4', thumbLocal], 60 * 1000);
+      await runCmd(FFMPEG_BIN, ['-y', '-threads', '1', '-ss', String(seekSec.toFixed(2)), '-i', tempFile, '-frames:v', '1', '-vf', "scale='trunc(min(640,iw)/2)*2':-2", '-q:v', '4', thumbLocal], 60 * 1000);
       const thumbUrl = await storage.putPublicFile(`${archiveId}/thumb.jpg`, thumbLocal, 'image/jpeg');
+      try { fs.rmSync(thumbLocal, { force: true }); } catch {}
 
-      // 2. Extrait physique strict de 30s (basse mémoire)
-      await store.updateJob(jobId, { stage: 'PREVIEW_30S', progress: 60, log_output: 'Découpe physique extrait 30s...' });
+      // 2. Extrait physique strict de 30s (ultra-léger, zéro lookahead)
+      await store.updateJob(jobId, { stage: 'PREVIEW_30S', progress: 50, log_output: 'Découpe physique extrait 30s...' });
       const previewLocal = path.join(workDir, 'preview_30s.mp4');
       const previewDur = Math.min(30, meta.duration_sec);
-      const previewScale = "scale='min(854,iw)':-2";
-      const wmPreview = `${previewScale},drawtext=text='ARCHIVES TV TUNISIENNE 1966 - EXTRAIT':x=16:y=16:fontsize=18:fontcolor=white@0.65:box=1:boxcolor=black@0.35:boxborderw=5`;
+      const previewScale = "scale='trunc(min(640,iw)/2)*2':-2";
+      const wmPreview = `${previewScale},drawtext=text='ARCHIVES TV TUNISIENNE 1966 - EXTRAIT':x=14:y=14:fontsize=16:fontcolor=white@0.65:box=1:boxcolor=black@0.35:boxborderw=4`;
       await transcodeWithOptionalWatermark(
         tempFile,
-        ['-t', String(previewDur), '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '26', '-threads', '1', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', '-max_muxing_queue_size', '1024', previewLocal],
+        [
+          '-t', String(previewDur),
+          '-r', '24',
+          '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-crf', '27',
+          '-threads', '1', '-x264-params', 'rc-lookahead=0:sync-lookahead=0:bframes=0:refs=1:threads=1',
+          '-c:a', 'aac', '-ac', '1', '-b:a', '64k',
+          '-movflags', '+faststart', '-max_muxing_queue_size', '1024',
+          previewLocal
+        ],
         wmPreview,
-        previewScale
+        previewScale,
+        {
+          durationSec: previewDur,
+          timeoutMs: 5 * 60 * 1000,
+          onProgress: ({ elapsed, ratio, speed }) => {
+            const pct = Math.min(64, 50 + Math.round(ratio * 14));
+            store.updateJob(jobId, { progress: pct, log_output: `Extrait 30s : ${fmtSec(elapsed)} / ${fmtSec(previewDur)} (${speed || '...'})` }).catch(() => {});
+          }
+        }
       );
       const previewUrl = await storage.putPublicFile(`${archiveId}/preview_30s.mp4`, previewLocal, 'video/mp4');
+      try { fs.rmSync(previewLocal, { force: true }); } catch {}
 
-      // 3. Proxy HLS complet léger (640px, 1 thread, ultrafast, segments 10s)
-      await store.updateJob(jobId, { stage: 'PROXY_HLS', progress: 75, log_output: 'Transcodage proxy HLS (mode basse mémoire 640p)...' });
+      // 3. Proxy HLS browse (480p @ 15fps, zéro lookahead, progression temps réel)
+      await store.updateJob(jobId, { stage: 'PROXY_HLS', progress: 65, log_output: 'Transcodage proxy HLS (480p / 15fps)...' });
       const hlsDir = path.join(workDir, 'hls');
       fs.mkdirSync(hlsDir, { recursive: true });
       const playlistLocal = path.join(hlsDir, 'proxy.m3u8');
       const segPattern = path.join(hlsDir, 'seg_%03d.ts');
-      const proxyScale = "scale='min(640,iw)':-2";
-      const wmProxy = `${proxyScale},drawtext=text='ARCHIVES TV TUNISIENNE 1966 - %{pts\\:hms}':x=(w-text_w)/2:y=h-th-18:fontsize=18:fontcolor=white@0.75:box=1:boxcolor=black@0.45:boxborderw=6`;
+      const proxyScale = "scale='trunc(min(480,iw)/2)*2':-2";
+      const wmProxy = `${proxyScale},drawtext=text='ARCHIVES TV TUNISIENNE 1966 - %{pts\\:hms}':x=(w-text_w)/2:y=h-th-14:fontsize=15:fontcolor=white@0.75:box=1:boxcolor=black@0.45:boxborderw=5`;
       await transcodeWithOptionalWatermark(
         tempFile,
-        ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '28', '-threads', '1', '-c:a', 'aac', '-b:a', '64k', '-max_muxing_queue_size', '1024', '-hls_time', '10', '-hls_playlist_type', 'vod', '-hls_segment_filename', segPattern, playlistLocal],
+        [
+          '-r', '15',
+          '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-crf', '30',
+          '-threads', '1', '-x264-params', 'rc-lookahead=0:sync-lookahead=0:bframes=0:refs=1:threads=1',
+          '-c:a', 'aac', '-ac', '1', '-b:a', '48k',
+          '-max_muxing_queue_size', '1024',
+          '-hls_time', '10', '-hls_playlist_type', 'vod',
+          '-hls_segment_filename', segPattern,
+          playlistLocal
+        ],
         wmProxy,
-        proxyScale
+        proxyScale,
+        {
+          durationSec: meta.duration_sec,
+          timeoutMs: 15 * 60 * 1000,
+          onProgress: ({ elapsed, ratio, speed }) => {
+            const pct = Math.min(86, 65 + Math.round(ratio * 21));
+            store.updateJob(jobId, { progress: pct, log_output: `Proxy HLS : ${fmtSec(elapsed)} / ${fmtSec(meta.duration_sec)} (${speed || '...'})` }).catch(() => {});
+          }
+        }
       );
 
       // Upload progressif des segments TS + playlist m3u8
@@ -151,11 +250,12 @@ export function createPipeline({ store, storage, tmpDir }) {
         const localP = path.join(hlsDir, f);
         const ct = f.endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp2t';
         if (i === 0 || i % 3 === 0 || i === hlsFiles.length - 1) {
-          const pct = Math.min(98, 85 + Math.round(((i + 1) / hlsFiles.length) * 13));
+          const pct = Math.min(98, 87 + Math.round(((i + 1) / hlsFiles.length) * 11));
           await store.updateJob(jobId, { progress: pct, log_output: `Envoi proxy HLS (${i + 1}/${hlsFiles.length}) : ${f}` });
         }
         const url = await storage.putPublicFile(`${archiveId}/hls/${f}`, localP, ct);
         if (f === 'proxy.m3u8') proxyHlsUrl = url;
+        try { fs.rmSync(localP, { force: true }); } catch {}
       }
 
       await store.updateArchive(archiveId, {
