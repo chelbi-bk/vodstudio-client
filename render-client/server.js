@@ -509,43 +509,55 @@ const server = http.createServer(async (req, res) => {
 
         const sha256 = hash.digest('hex');
         const duplicate = await store.findArchiveBySha256(sha256);
-        if (duplicate) {
+        if (duplicate && duplicate.status !== 'FAILED') {
           fs.rmSync(uploadedTemp, { force: true });
-          return sendJson(res, 409, { error: `Doublon détecté : ce fichier Master existe déjà sous la référence ${duplicate.id}.` });
+          return sendJson(res, 409, { error: `Doublon détecté : ce fichier Master existe déjà sous la référence ${duplicate.id} (statut : ${duplicate.status}).` });
         }
 
         const year = Math.max(1966, Math.min(2035, Number(fields.archive_year || 1966)));
-        const archiveId = `TTV-${year}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+        const category = String(fields.category || 'Patrimoine & Histoire (1966–1990)').trim();
+        const isRetry = Boolean(duplicate && duplicate.status === 'FAILED');
+        const archiveId = isRetry ? duplicate.id : `TTV-${year}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
         const jobId = `JOB-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
-        const archive = await store.createArchive({
-          id: archiveId,
+        const metaPatch = {
           title: String(fields.title || '').trim() || `Archive ${archiveId}`,
           description: String(fields.description || '').trim(),
-          category: String(fields.category || 'Patrimoine & Histoire (1966–1990)').trim(),
+          category,
           archive_year: year,
           color_mode: fields.color_mode === 'bw' ? 'bw' : 'color',
           status: 'INGESTING',
-          master_sha256: sha256,
           file_size_bytes: fileSize,
           price_per_sec_eur: Math.max(1, Number(fields.price_per_sec_eur || 5)),
-          min_license_eur: Math.max(20, Number(fields.min_license_eur || 150)),
-          created_by: user.username,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        }, user.username);
+          min_license_eur: Math.max(20, Number(fields.min_license_eur || 150))
+        };
+
+        let archive;
+        if (isRetry) {
+          if (category) await store.addTheme(category, user.username);
+          archive = await store.updateArchive(archiveId, metaPatch, user.username, 'ARCHIVE_REINGEST');
+        } else {
+          archive = await store.createArchive({
+            id: archiveId,
+            ...metaPatch,
+            master_sha256: sha256,
+            created_by: user.username,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          }, user.username);
+        }
 
         await store.createJob({
           id: jobId,
           archive_id: archiveId,
           stage: 'QUEUED',
           progress: 5,
-          log_output: `Master reçu (${(fileSize / (1024 * 1024)).toFixed(1)} Mo) — SHA-256: ${sha256.slice(0, 12)}...`,
+          log_output: `${isRetry ? 'Reprise après échec — ' : ''}Master reçu (${(fileSize / (1024 * 1024)).toFixed(1)} Mo) — SHA-256: ${sha256.slice(0, 12)}...`,
           created_at: new Date().toISOString()
         });
 
         pipeline.enqueue({ jobId, archiveId, tempFile: uploadedTemp, ext: uploadedExt });
-        return sendJson(res, 202, { ok: true, archive, jobId });
+        return sendJson(res, 202, { ok: true, archive, jobId, resumed: isRetry });
       } catch (err) {
         return sendJson(res, 400, { error: err?.message || 'Erreur lors de l’ingestion vidéo.' });
       }
