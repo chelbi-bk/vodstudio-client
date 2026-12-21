@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title data-i18n="page_title">TN•VOD — Télévision Tunisienne à la Demande</title>
+  <title data-i18n="page_title">Archives TV Tunisienne (1966) — Point de vente officiel</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -17,8 +17,8 @@
     <header id="mainHeader" class="topbar">
       <div class="topbar-inner">
         <a href="#accueil" id="logoHomeLink" class="brand" data-i18n-title="home_title" title="Retour à l'accueil">
-          <span class="brand-mark">TN</span>
-          <span class="brand-name">Télévision <strong>Tunisienne</strong> <small class="brand-sub">VOD</small></span>
+          <span class="brand-mark">1966</span>
+          <span class="brand-name">Archives <strong>TV Tunisienne</strong> <small class="brand-sub">1966</small></span>
         </a>
 
         <div id="topbarControls" class="topbar-controls">
@@ -47,10 +47,16 @@
         </div>
       </div>
 
-      <div class="subbar">
-        <nav class="nav-links" id="categoryNav" data-i18n-aria="themes_label" aria-label="Thèmes">
-          <button type="button" class="nav-btn active" data-cat="all" data-i18n="all_themes">Tous les thèmes</button>
-        </nav>
+            <div class="subbar">
+        <div class="subbar-inner">
+          <div class="theme-dropdown-wrap">
+            <label for="themeSelect" class="theme-label" data-i18n="themes_label">Thèmes</label>
+            <select id="themeSelect" class="theme-select" aria-label="Choisir un thème">
+              <option value="all" data-i18n="all_themes">Tous les thèmes</option>
+            </select>
+          </div>
+          <nav class="nav-links" id="categoryNav" data-i18n-aria="themes_label" aria-label="Thèmes"></nav>
+        </div>
       </div>
     </header>
 
@@ -84,7 +90,7 @@
     <div class="login-modal-card">
       <div class="login-modal-head">
         <div class="brand">
-          <span class="brand-mark">TN</span>
+          <span class="brand-mark">1966</span>
           <span class="brand-name"><span data-i18n="login_prefix">Connexion</span> <strong>TN•VOD</strong></span>
         </div>
         <button type="button" id="closeLoginBtn" class="win-btn win-btn-close" aria-label="Fermer">✕</button>
@@ -150,6 +156,37 @@
         <p id="playerDescription" class="player-desc"></p>
         <div id="streamStats" class="stream-stats" data-i18n="stream_ready">Flux prêt</div>
       </div>
+    </div>
+  </div>
+  <!-- MODALE ACQUISITION DE LICENCE -->
+  <div id="orderModal" class="player-modal" hidden>
+    <div class="player-backdrop" id="closeOrderBackdrop"></div>
+    <div class="login-modal-card">
+      <div class="login-modal-head">
+        <div class="brand">
+          <span class="brand-mark">1966</span>
+          <span class="brand-name">Acquérir l'archive</span>
+        </div>
+        <button type="button" id="closeOrderBtn" class="win-btn win-btn-close" aria-label="Fermer">✕</button>
+      </div>
+      <p id="orderVideoTitle" class="login-sub"></p>
+      <form id="orderForm" class="login-form">
+        <input type="hidden" id="orderVideoId" />
+        <input type="hidden" id="orderPrice" />
+        <div class="field"><label>Nom complet</label><input id="orderName" required placeholder="Votre nom" /></div>
+        <div class="field"><label>Email professionnel</label><input id="orderEmail" type="email" required placeholder="vous@organisation.com" /></div>
+        <div class="field"><label>Organisation / Média</label><input id="orderOrg" placeholder="Chaîne, production, institution..." /></div>
+        <div class="field">
+          <label>Type de licence</label>
+          <select id="orderLicense" class="quality-select">
+            <option value="editorial">Éditorial / Documentaire</option>
+            <option value="broadcast">Diffusion Broadcast Internationale</option>
+            <option value="institutional">Institutionnel / Recherche</option>
+          </select>
+        </div>
+        <div id="orderFeedback" class="stream-stats" hidden></div>
+        <button type="submit" class="btn-play btn-full">Confirmer la demande d'acquisition</button>
+      </form>
     </div>
   </div>
 </body>

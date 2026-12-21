@@ -1058,3 +1058,69 @@ window.addEventListener("DOMContentLoaded", async () => {
   await fetchSession();
   await loadCatalog();
 });
+// --- Extension Archives 1966 : sélecteur de thèmes évolutif + acquisition de licence ---
+function syncThemeSelect() {
+  const sel = $("themeSelect");
+  if (!sel) return;
+  const cats = [...new Set(allVideos.map((v) => v.category).filter(Boolean))];
+  sel.innerHTML = `<option value="all">${escapeHtml(t("all_themes"))}</option>` +
+    (isConnected() ? `<option value="__mylist__">${escapeHtml(t("my_list"))}</option>` : "") +
+    cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+  sel.value = activeCategory;
+}
+
+function openOrderModal(video) {
+  if (!video || !$("orderModal")) return;
+  $("orderVideoId").value = video.id || "";
+  $("orderPrice").value = video.price_eur || 150;
+  $("orderVideoTitle").textContent = `${video.title} (${video.year || 1966}) — ${video.price_eur || 150} €`;
+  $("orderFeedback").hidden = true;
+  $("orderModal").hidden = false;
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  $("themeSelect")?.addEventListener("change", (e) => {
+    const val = e.target.value;
+    if (val === "__mylist__" && !isConnected()) {
+      promptLogin(t("login_mylist_msg"));
+      e.target.value = activeCategory;
+      return;
+    }
+    activeCategory = val;
+    renderCategoryNav();
+    renderCatalog();
+  });
+
+  $("closeOrderBtn")?.addEventListener("click", () => { $("orderModal").hidden = true; });
+  $("closeOrderBackdrop")?.addEventListener("click", () => { $("orderModal").hidden = true; });
+
+  $("orderForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fb = $("orderFeedback");
+    fb.hidden = false;
+    fb.textContent = "Envoi de votre demande...";
+    const res = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        videoId: $("orderVideoId").value,
+        videoTitle: $("orderVideoTitle").textContent,
+        buyerName: $("orderName").value,
+        buyerEmail: $("orderEmail").value,
+        organization: $("orderOrg").value,
+        licenseType: $("orderLicense").value,
+        price_eur: Number($("orderPrice").value || 150)
+      })
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      fb.textContent = `Demande enregistrée (${data.order.id}). Notre équipe Archives vous recontacte rapidement.`;
+      $("orderForm").reset();
+    } else {
+      fb.textContent = data.error || "Erreur lors de l'envoi.";
+    }
+  });
+
+  // Synchroniser le dropdown après le chargement initial
+  setTimeout(syncThemeSelect, 800);
+});

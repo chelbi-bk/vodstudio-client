@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Backoffice — Archives TV Tunisienne (1966)</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .admin-wrap { max-width: 1240px; margin: 1.5rem auto; padding: 0 1rem 3rem; }
+    .admin-grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+    @media (min-width: 960px) { .admin-grid { grid-template-columns: 420px 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+    .panel h2 { margin: 0 0 0.85rem; font-size: 1.05rem; }
+    .form-grid { display: grid; gap: 0.7rem; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--border); }
+    .badge-ok { background: rgba(43,99,84,0.14); color: var(--sage); padding: 0.15rem 0.5rem; border-radius: 999px; font-weight: 700; font-size: 0.74rem; }
+    .badge-warn { background: rgba(196,87,45,0.14); color: var(--accent-dark); padding: 0.15rem 0.5rem; border-radius: 999px; font-weight: 700; font-size: 0.74rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark">1966</span>
+        <span class="brand-name">Backoffice <strong>Archives TV Tunisienne</strong></span>
+      </a>
+      <div class="topbar-right">
+        <a href="/" class="list-counter-btn">Voir la vitrine</a>
+        <button id="adminLogoutBtn" type="button" class="auth-btn auth-btn-logout" hidden>Se déconnecter</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-wrap">
+    <section id="adminLoginPanel" class="panel" style="max-width:420px;margin:2rem auto;">
+      <h2>Connexion Backoffice</h2>
+      <p class="login-sub">Accès réservé à l'équipe d'administration et de préparation des archives.</p>
+      <form id="adminLoginForm" class="login-form">
+        <div class="field">
+          <label for="admUser">Identifiant</label>
+          <input id="admUser" type="text" value="admin" required />
+        </div>
+        <div class="field">
+          <label for="admPass">Mot de passe</label>
+          <input id="admPass" type="password" required />
+        </div>
+        <div id="admLoginErr" class="login-error" hidden></div>
+        <button type="submit" class="btn-play btn-full">Accéder au backoffice</button>
+      </form>
+    </section>
+
+    <section id="adminApp" hidden>
+      <div class="admin-grid">
+        <div class="panel">
+          <h2>Préparer &amp; Publier une Archive</h2>
+          <form id="videoForm" class="form-grid">
+            <input type="hidden" id="vidId" />
+            <div class="field"><label>Titre</label><input id="vidTitle" required placeholder="Ex: Journal télévisé — 1966" /></div>
+            <div class="form-row-2">
+              <div class="field"><label>Année</label><input id="vidYear" type="number" min="1966" max="2030" value="1966" /></div>
+              <div class="field"><label>Prix licence (€)</label><input id="vidPrice" type="number" min="0" value="180" /></div>
+            </div>
+            <div class="field"><label>Thème</label><input id="vidCategory" list="themesDatalist" required placeholder="Choisir ou créer un thème" /><datalist id="themesDatalist"></datalist></div>
+            <div class="form-row-2">
+              <div class="field"><label>Durée (sec)</label><input id="vidDuration" type="number" min="0" value="300" /></div>
+              <div class="field"><label>Extrait gratuit (sec)</label><input id="vidPreview" type="number" min="5" value="30" /></div>
+            </div>
+            <div class="field"><label>URL Miniature</label><input id="vidThumb" type="url" placeholder="https://..." /></div>
+            <div class="field"><label>URL Flux HLS (.m3u8)</label><input id="vidHls" type="url" placeholder="https://.../master.m3u8" /></div>
+            <div class="field"><label>URL Flux DASH (.mpd)</label><input id="vidDash" type="url" placeholder="https://.../manifest.mpd" /></div>
+            <div class="field"><label>Statut</label>
+              <select id="vidStatus" class="quality-select">
+                <option value="published">Publié (en vente)</option>
+                <option value="draft">Brouillon (en préparation)</option>
+              </select>
+            </div>
+            <div class="field"><label>Description éditoriale</label><textarea id="vidDesc" rows="3"></textarea></div>
+            <div style="display:flex;gap:0.5rem;">
+              <button type="submit" class="btn-play" style="flex:1;">Enregistrer l'archive</button>
+              <button type="button" id="resetVidForm" class="btn-secondary">Nouveau</button>
+            </div>
+          </form>
+
+          <hr style="border:0;border-top:1px solid var(--border);margin:1.25rem 0;" />
+          <h2>Ajouter un thème</h2>
+          <form id="themeForm" style="display:flex;gap:0.5rem;">
+            <input id="newThemeInput" type="text" placeholder="Nouveau thème..." style="flex:1;padding:0.45rem 0.7rem;border:1px solid var(--border);border-radius:9px;" required />
+            <button type="submit" class="btn-secondary">Ajouter</button>
+          </form>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:1.25rem;">
+          <div class="panel">
+            <h2>Catalogue des Archives (<span id="vidCount">0</span>)</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Titre</th><th>Année</th><th>Thème</th><th>Prix</th><th>Statut</th><th>Actions</th></tr></thead>
+                <tbody id="videosTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Commandes de licences (<span id="ordCount">0</span>)</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Réf</th><th>Archive</th><th>Client</th><th>Licence</th><th>Statut</th><th>Action</th></tr></thead>
+                <tbody id="ordersTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    async function loadOverview() {
+      const res = await fetch('/api/admin/overview', { cache: 'no-store' });
+      if (!res.ok) {
+        $('adminLoginPanel').hidden = false;
+        $('adminApp').hidden = true;
+        $('adminLogoutBtn').hidden = true;
+        return;
+      }
+      const data = await res.json();
+      $('adminLoginPanel').hidden = true;
+      $('adminApp').hidden = false;
+      $('adminLogoutBtn').hidden = false;
+
+      $('themesDatalist').innerHTML = (data.themes || []).map(t => `<option value="${t}"></option>`).join('');
+      $('vidCount').textContent = (data.videos || []).length;
+      $('ordCount').textContent = (data.orders || []).length;
+
+      $('videosTbody').innerHTML = (data.videos || []).map(v => `
+        <tr>
+          <td><strong>${v.title}</strong></td>
+          <td>${v.year || 1966}</td>
+          <td>${v.category || ''}</td>
+          <td>${v.price_eur || 0} €</td>
+          <td><span class="${v.status === 'published' ? 'badge-ok' : 'badge-warn'}">${v.status}</span></td>
+          <td>
+            <button type="button" class="btn-secondary btn-compact" data-edit="${v.id}">Éditer</button>
+            <button type="button" class="win-btn win-btn-close" style="width:26px;height:26px;font-size:0.75rem;" data-del="${v.id}">✕</button>
+          </td>
+        </tr>
+      `).join('');
+
+      $('videosTbody').querySelectorAll('[data-edit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const v = data.videos.find(x => String(x.id) === btn.dataset.edit);
+          if (!v) return;
+          $('vidId').value = v.id;
+          $('vidTitle').value = v.title || '';
+          $('vidYear').value = v.year || 1966;
+          $('vidPrice').value = v.price_eur || 0;
+          $('vidCategory').value = v.category || '';
+          $('vidDuration').value = v.duration || 0;
+          $('vidPreview').value = v.previewLimit || 30;
+          $('vidThumb').value = v.thumbnail_url || '';
+          $('vidHls').value = v.hls_url || '';
+          $('vidDash').value = v.dash_url || '';
+          $('vidStatus').value = v.status || 'published';
+          $('vidDesc').value = v.description || '';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      $('videosTbody').querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Supprimer cette archive ?')) return;
+          await fetch('/api/admin/videos/' + encodeURIComponent(btn.dataset.del), { method: 'DELETE' });
+          loadOverview();
+        });
+      });
+
+      $('ordersTbody').innerHTML = (data.orders || []).map(o => `
+        <tr>
+          <td><code>${o.id}</code></td>
+          <td>${o.videoTitle}</td>
+          <td>${o.buyerName || ''}<br><small>${o.buyerEmail}</small></td>
+          <td>${o.licenseType} (${o.price_eur} €)</td>
+          <td><span class="${o.status === 'delivered' ? 'badge-ok' : 'badge-warn'}">${o.status}</span></td>
+          <td>
+            <button type="button" class="btn-secondary btn-compact" data-deliver="${o.id}">Marquer livrée</button>
+          </td>
+        </tr>
+      `).join('');
+
+      $('ordersTbody').querySelectorAll('[data-deliver]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          await fetch('/api/admin/orders/' + encodeURIComponent(btn.dataset.deliver), {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'delivered' })
+          });
+          loadOverview();
+        });
+      });
+    }
+
+    $('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('admLoginErr').hidden = true;
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: $('admUser').value, password: $('admPass').value })
+      });
+      const data = await res.json();
+      if (!res.ok || data?.user?.role !== 'admin') {
+        $('admLoginErr').textContent = 'Identifiants administrateur invalides';
+        $('admLoginErr').hidden = false;
+        return;
+      }
+      loadOverview();
+    });
+
+    $('adminLogoutBtn').addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      loadOverview();
+    });
+
+    $('videoForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/admin/videos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: $('vidId').value || undefined,
+          title: $('vidTitle').value,
+          year: Number($('vidYear').value),
+          price_eur: Number($('vidPrice').value),
+          category: $('vidCategory').value,
+          duration: Number($('vidDuration').value),
+          previewLimit: Number($('vidPreview').value),
+          thumbnail_url: $('vidThumb').value,
+          hls_url: $('vidHls').value,
+          dash_url: $('vidDash').value,
+          status: $('vidStatus').value,
+          description: $('vidDesc').value
+        })
+      });
+      $('videoForm').reset();
+      $('vidId').value = '';
+      loadOverview();
+    });
+
+    $('resetVidForm').addEventListener('click', () => {
+      $('videoForm').reset();
+      $('vidId').value = '';
+    });
+
+    $('themeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/admin/themes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: $('newThemeInput').value })
+      });
+      $('newThemeInput').value = '';
+      loadOverview();
+    });
+
+    loadOverview();
+  </script>
+</body>
+</html>
